@@ -15,7 +15,8 @@ var STAT_DEFS = [
 ];
 var EFFECT_LABELS = {
   knowledge:'知識', thinking:'思考', art:'芸術', popularity:'人気',
-  fatigue:'疲労', coin:'薔薇コイン', affS:'詩織の好感度', affI:'棘薔薇の好感度', bond:'2人の絆'
+  fatigue:'疲労', coin:'薔薇コイン', affS:'詩織の好感度', affI:'棘薔薇の好感度', bond:'2人の絆',
+  study:'テスト対策'
 };
 var CHAR_IMAGES = {
   shiori:{normal:'images/shiori_normal.webp',angry:'images/shiori_angry.webp',
@@ -110,20 +111,35 @@ function effectTextFor(action){
 }
 
 var ITEMS = [
-  {id:'sweets', name:'甘いお菓子詰め合わせ', price:120, desc:'棘薔薇へのプレゼントに。好感度+9',
+  {id:'sweets', icon:'item_sweets', name:'甘いお菓子詰め合わせ', price:120, desc:'棘薔薇へのプレゼントに。好感度+9',
    type:'gift', target:'ibara', effects:{affI:9}},
-  {id:'tea', name:'高級紅茶', price:120, desc:'詩織へのプレゼントに。好感度+9',
+  {id:'tea', icon:'item_tea', name:'高級紅茶', price:120, desc:'詩織へのプレゼントに。好感度+9',
    type:'gift', target:'shiori', effects:{affS:9}},
-  {id:'rose', name:'薔薇の花束', price:500, desc:'どちらかへプレゼント。好感度+14 ／ 絆+4',
+  {id:'rose', icon:'item_bouquet', name:'薔薇の花束', price:500, desc:'どちらかへプレゼント。好感度+14 ／ 絆+4',
    type:'gift', target:'either', effects:{bond:4}, giftAmount:14},
-  {id:'drink', name:'疲労回復ドリンク', price:150, desc:'飲むと疲労-45',
+  {id:'drink', icon:'item_drink', name:'疲労回復ドリンク', price:150, desc:'飲むと疲労-45',
    type:'use', effects:{fatigue:-45}},
-  {id:'reference', name:'難関参考書', price:300, desc:'読むと知識+16 ／ 思考+10',
+  {id:'reference', icon:'item_book', name:'難関参考書', price:300, desc:'読むと知識+16 ／ 思考+10',
    type:'use', effects:{knowledge:16,thinking:10}},
-  {id:'score', name:'舞台の楽譜', price:300, desc:'読むと芸術+16 ／ 人気+10',
+  {id:'score', icon:'item_score', name:'舞台の楽譜', price:300, desc:'読むと芸術+16 ／ 人気+10',
    type:'use', effects:{art:16,popularity:10}},
-  {id:'poster', name:'宣伝ポスター一式', price:250, desc:'貼ると人気+22',
-   type:'use', effects:{popularity:22}}
+  {id:'poster', icon:'item_poster', name:'宣伝ポスター一式', price:250, desc:'貼ると人気+22',
+   type:'use', effects:{popularity:22}},
+  {id:'giftbox', icon:'item_giftbox', name:'プレゼントボックス', price:250,
+   desc:'中身は秘密の贈り物。詩織の好感度+8／棘薔薇の好感度+13 ／ 絆+2',
+   type:'gift', target:'either', effects:{bond:2}, giftAmounts:{shiori:8, ibara:13}},
+  {id:'letter', icon:'item_letter', name:'手紙セット', price:180,
+   desc:'封蝋付きの上質な便箋。詩織の好感度+11／棘薔薇の好感度+7',
+   type:'gift', target:'either', effects:{}, giftAmounts:{shiori:11, ibara:7}},
+  {id:'perfume', icon:'item_perfume', name:'薔薇の香水', price:350,
+   desc:'薔薇園の香りを閉じ込めた香水。詩織の好感度+13／棘薔薇の好感度+9 ／ 絆+2',
+   type:'gift', target:'either', effects:{bond:2}, giftAmounts:{shiori:13, ibara:9}},
+  {id:'plush', icon:'item_plush', name:'白うさぎのぬいぐるみ', price:280,
+   desc:'ふわふわの白うさぎ。詩織の好感度+7／棘薔薇の好感度+13',
+   type:'gift', target:'either', effects:{}, giftAmounts:{shiori:7, ibara:13}},
+  {id:'pen', icon:'item_pen', name:'万年筆', price:320,
+   desc:'深紅の軸の上質な万年筆。詩織の好感度+14／棘薔薇の好感度+6',
+   type:'gift', target:'either', effects:{}, giftAmounts:{shiori:14, ibara:6}}
 ];
 
 /* ============ 状態 ============ */
@@ -163,6 +179,10 @@ function normalizeState(s){
   if(typeof s.coin !== 'number') s.coin = 0;
   if(!s.affEventsSeen) s.affEventsSeen = {};
   if(!Array.isArray(s.affEventQueue)) s.affEventQueue = [];
+  if(typeof s.studyPoints !== 'number') s.studyPoints = 0;
+  if(typeof s.lessonStreak !== 'number') s.lessonStreak = 0;
+  if(typeof s.lessonDoneDay !== 'number') s.lessonDoneDay = 0;
+  if(typeof s.quizDoneDay !== 'number') s.quizDoneDay = 0;
   return s;
 }
 function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(M)); }catch(e){} }
@@ -198,6 +218,10 @@ function newGame(name){
     route: null,
     affEventsSeen: {},
     affEventQueue: [],
+    studyPoints: 0,
+    lessonStreak: 0,
+    lessonDoneDay: 0,
+    quizDoneDay: 0,
     loop: (M.loops||0) + 1,
     finished: false
   };
@@ -249,6 +273,7 @@ function applyEffects(effects, tired){
     else if(key === 'affS'){ S.aff.shiori = clamp(S.aff.shiori + applied, 0, 100); }
     else if(key === 'affI'){ S.aff.ibara = clamp(S.aff.ibara + applied, 0, 100); }
     else if(key === 'bond'){ S.bond = clamp(S.bond + applied, 0, 100); }
+    else if(key === 'study'){ S.studyPoints = clamp((S.studyPoints||0) + applied, 0, 20); }
     else { S.stats[key] = Math.max(0, S.stats[key] + applied); }
     chips.push({label:EFFECT_LABELS[key] + (applied>=0?'+':'') + applied, minus:applied<0});
   }
@@ -273,9 +298,9 @@ function renderCalendar(){
     var cls = 'cal-cell';
     if(d < S.day) cls += ' past';
     if(d === S.day) cls += ' today';
-    if(EVENT_DAYS[d]) cls += ' event';
+    if(EVENT_DAYS[d] || isQuizDay(d)) cls += ' event';
     if(d === TOTAL_DAYS) cls += ' festival';
-    html += '<div class="'+cls+'" title="'+dt.label+(EVENT_DAYS[d]?' '+EVENT_DAYS[d]:'')+'">'
+    html += '<div class="'+cls+'" title="'+dt.label+(EVENT_DAYS[d]?' '+EVENT_DAYS[d]:(isQuizDay(d)?' 小テスト':''))+'">'
           + '<span class="cal-d">'+dt.date+'</span>'+dt.month+'月</div>';
   }
   $('calendar').innerHTML = html;
@@ -363,8 +388,19 @@ function renderHome(){
     ev.hidden = false;
     var evIcon = (S.day===14||S.day===35) ? 'exam' : (S.day===45 ? 'festival' : (S.day===28 ? 'popularity' : 'calendar'));
     ev.innerHTML = '<img class="icon icon-head" src="images/icons/'+evIcon+'.webp" alt="行事">☆ 今日の行事：'+EVENT_DAYS[S.day];
+  }else if(isQuizDay(S.day)){
+    ev.hidden = false;
+    ev.innerHTML = '<img class="icon icon-head" src="images/icons/exam.webp" alt="小テスト">☆ 今日は小テストの日（テスト対策ポイント：'+(S.studyPoints||0)+'）';
+  }else{
+    var subj = subjectForDay(S.day);
+    var nextQuiz = QUIZ_DAYS.filter(function(d){ return d > S.day; })[0];
+    ev.hidden = false;
+    ev.innerHTML = '<img class="icon icon-head" src="images/icons/'+subj.icon+'.webp" alt="授業">'
+      + '今日の授業：'+subj.name
+      + (S.lessonDoneDay === S.day ? '（受講済み）' : '')
+      + '　✧　テスト対策 '+(S.studyPoints||0)
+      + (nextQuiz ? '　✧　小テストまであと'+(nextQuiz-S.day)+'日' : '');
   }
-  else ev.hidden = true;
   renderCalendar();
 
   var html = '';
@@ -630,9 +666,10 @@ function chooseDialogOption(idx){
   if(!line || !line.choice) return;
   var opt = line.choice[idx];
   if(opt.route){ S.route = opt.route; }
-  var chips = applyEffects(opt.effects, false);
+  var chips = applyEffects(opt.effects, !!opt.tired);
+  if(opt.onChoose) opt.onChoose();
   saveGame();
-  var insert = (opt.lines||[]).slice();
+  var insert = (typeof opt.lines === 'function' ? opt.lines() : (opt.lines||[])).slice();
   if(chips.length) insert.push(sysLine(chips, ''));
   dialogQueue.splice.apply(dialogQueue, [dialogIndex+1, 0].concat(insert));
   dialogIndex++;
@@ -1146,7 +1183,325 @@ function giftChoiceLine(item, target){
     {label:'「詩織にも内緒だよ」', effects:{affI:1, bond:2}, lines:[
       LI('surprise','ふふ、秘密だね。詩織が知ったら、また喧嘩になっちゃう。')]}
   ]);
+  var newGiftChoices = {
+    giftbox:{shiori:['中身は開けてのお楽しみだよ','詩織を思い浮かべて選んだんだ'],
+             ibara:['中身は開けてのお楽しみだよ','棘薔薇の喜ぶ顔が見たくて']},
+    letter:{shiori:['最初の一枚は僕への手紙に使ってね','字の綺麗な詩織に似合うと思って'],
+            ibara:['今度、手紙を書いて送るよ','棘薔薇の字、見てみたいな']},
+    perfume:{shiori:['創立祭の日につけてきてね','詩織の香りだと思って選んだよ'],
+             ibara:['舞台で香らせてね','棘薔薇に似合う香りだよ']},
+    plush:{shiori:['たまには甘えてもいいんだよ','詩織の部屋に似合うと思って'],
+           ibara:['リボンとお揃いだね','抱き枕にしてもいいよ']},
+    pen:{shiori:['書類仕事のお供にしてね','詩織の字がもっと綺麗になるよ'],
+         ibara:['台本の書き込みに使ってね','棘薔薇のサインに似合うよ']}
+  };
+  if(newGiftChoices[item.id]){
+    var labels = newGiftChoices[item.id][target] || newGiftChoices[item.id].shiori;
+    var affKey = target === 'shiori' ? 'affS' : 'affI';
+    var react = target === 'shiori'
+      ? LS('smile','ふふ、{name}。そういう言葉を添えてくれると、贈り物がもっと特別になるわ。')
+      : LI('kime','Oh Beautiful!!!! {name}、君の言葉まで含めて最高のプレゼントだよ！');
+    var e1 = {}; e1[affKey] = 2;
+    var e2 = {}; e2[affKey] = 1;
+    return choiceLine('どう声をかける？',
+      target === 'shiori' ? 'smile' : null, target === 'ibara' ? 'kime' : null, [
+      {label:'「'+labels[0]+'」', effects:e1, lines:[react]},
+      {label:'「'+labels[1]+'」', effects:e2, lines:[react]}
+    ]);
+  }
   return null;
+}
+
+/* ============ 授業と小テスト ============
+   1日の流れ：授業（朝）→ 放課後（マップで行き先選択）。
+   授業で日付は進まない。固定行事の日と疲労100の強制休養日は授業なし。
+   小テストは QUIZ_DAYS の朝に授業の代わりに行う。 */
+var QUIZ_DAYS = [10, 24, 38];
+function isQuizDay(day){ return QUIZ_DAYS.indexOf(day) >= 0; }
+
+var SUBJECTS = [
+  {id:'japanese', name:'国語', icon:'knowledge', serious:{knowledge:2},
+   topics:['古文の読解','漢詩の世界','小説の読み解き'],
+   seriousLabel:'朗読に耳を澄まし、言葉の響きを味わう',
+   seriousLine:'先生の解説がすっと頭に入ってきた。詩織が隣で小さく頷いている。',
+   noteLabel:'重要語句と文法をノートにまとめる',
+   noteLine:'色ペンで要点を整理した。テスト前に見返せば、きっと役に立つ。',
+   sleepLabel:'教科書の陰でうたた寝する',
+   sleepLine:'古文の朗読が子守唄みたいで……はっ、寝てた。ノートは真っ白だ。'},
+  {id:'math', name:'数学', icon:'thinking', serious:{thinking:2},
+   topics:['二次方程式','図形の証明','確率の考え方'],
+   seriousLabel:'黒板の問題に真っ向から挑む',
+   seriousLine:'解法が閃いた瞬間、頭の中がぱっと晴れた。数学って、やっぱり面白い。',
+   noteLabel:'公式と解法のパターンをノートに写す',
+   noteLine:'解き方の型を整理した。似た問題が出ても、もう怖くない。',
+   sleepLabel:'計算ドリルの途中で舟を漕ぐ',
+   sleepLine:'数字が羊に見えてきた……。気づけばチャイムが鳴っていた。'},
+  {id:'english', name:'英語', icon:'knowledge', serious:{knowledge:2},
+   topics:['長文読解','英作文の基礎','リスニング演習'],
+   seriousLabel:'音読に声を合わせて発音を磨く',
+   seriousLine:'英文が少しずつ「言葉」として聞こえてきた。詩織の発音はやっぱり完璧だ。',
+   noteLabel:'知らない単語を単語帳に書き留める',
+   noteLine:'単語帳がまた少し厚くなった。積み重ねは裏切らない。',
+   sleepLabel:'英単語を数えながら眠りに落ちる',
+   sleepLine:'one, two, three……羊より効く。先生の声で目が覚めた。'},
+  {id:'science', name:'理科', icon:'thinking', serious:{knowledge:2, thinking:1},
+   topics:['化学反応の仕組み','天体の動き','植物の光合成'],
+   seriousLabel:'実験の結果から法則を見抜こうとする',
+   seriousLine:'「なぜ？」を追いかけるうちに、世界の仕組みが少し見えた気がした。',
+   noteLabel:'実験の手順と結果を図で記録する',
+   noteLine:'図入りのノートは後で見返しやすい。テスト対策もばっちりだ。',
+   sleepLabel:'実験器具の音を聞きながらまどろむ',
+   sleepLine:'ビーカーの泡の音が心地よくて……実験結果は聞き逃した。'},
+  {id:'social', name:'社会', icon:'knowledge', serious:{knowledge:2},
+   topics:['近代史の転換点','世界の地理','憲法と政治の仕組み'],
+   seriousLabel:'歴史の流れを年表と結びつけて聞く',
+   seriousLine:'出来事同士が線でつながった。歴史は暗記じゃなく、物語なんだ。',
+   noteLabel:'年表と地図をノートに写して整理する',
+   noteLine:'地図に色を塗りながら整理した。頭の中にも地図ができた。',
+   sleepLabel:'年号を唱えながらうたた寝する',
+   sleepLine:'1192、いい国……気づけば授業が終わっていた。'},
+  {id:'art', name:'芸術', icon:'art', serious:{art:2},
+   topics:['デッサンの基礎','色彩の組み合わせ','音楽の鑑賞'],
+   seriousLabel:'感性を全開にして作品と向き合う',
+   seriousLine:'棘薔薇が「今日の君、いい目をしているね」と笑った。感性が磨かれた気がする。',
+   noteLabel:'先生の講評をスケッチブックにメモする',
+   noteLine:'講評の言葉を書き留めた。次の作品に活かせそうだ。',
+   sleepLabel:'鑑賞の時間に心地よくまどろむ',
+   sleepLine:'名曲が子守唄に……。でも、いい夢の中で新しい旋律が聞こえた気がする。'}
+];
+function subjectForDay(day){
+  return SUBJECTS[(day - 1 + ((S && S.loop) ? S.loop - 1 : 0)) % SUBJECTS.length];
+}
+function streakMilestoneLines(streak){
+  if(streak === 5) return {effects:{popularity:3}, lines:[
+    LS('smile','{name}、最近の授業態度、見直したわ。五日連続で真面目に受けるなんて、なかなかできないことよ。')]};
+  if(streak === 10) return {effects:{coin:80}, lines:[
+    LN('先生から「皆勤のご褒美」として薔薇コインを渡された。真面目さが認められたようだ。','smile')]};
+  if(streak === 15) return {effects:{affS:2, affI:2}, lines:[
+    LS('normal','十五日連続……。あなたの努力、私はちゃんと見ているわよ、{name}。','normal'),
+    LI('kime','Oh Beautiful!!!! 努力する君は輝いているよ！ ボクも負けていられないね。','smile')]};
+  if(streak === 20) return {effects:{popularity:5, coin:100}, lines:[
+    LN('学級通信に「模範的な授業態度」として名前が載った。クラス中から一目置かれている。','smile','kime')]};
+  return null;
+}
+function lessonLines(){
+  var subj = subjectForDay(S.day);
+  var topic = subj.topics[Math.floor(seededRand(S.day, 31) * subj.topics.length) % subj.topics.length];
+  var tired = S.fatigue >= 70;
+  var intro = LN('朝の授業。今日は'+subj.name+'「'+topic+'」。'
+    + (tired ? '疲れが溜まっていて、集中力が続かない……。' : 'チャイムが鳴り、教室が静かになった。'),
+    'normal', 'normal');
+  intro.icon = subj.icon; intro.iconAlt = subj.name+'の授業';
+  function attended(kind){
+    return function(){
+      S.lessonDoneDay = S.day;
+      S.lessonStreak = (S.lessonStreak || 0) + 1;
+      saveGame();
+    };
+  }
+  function milestoneAware(baseLines){
+    return function(){
+      var lines = baseLines.slice();
+      var ms = streakMilestoneLines(S.lessonStreak);
+      if(ms){
+        lines = lines.concat(ms.lines);
+        lines.push(sysLine(applyEffects(ms.effects, false),
+          '授業'+S.lessonStreak+'日連続の集中ボーナス'));
+      }
+      return lines;
+    };
+  }
+  var seriousEff = {};
+  for(var k in subj.serious) seriousEff[k] = subj.serious[k];
+  seriousEff.fatigue = 4; seriousEff.study = 1;
+  var noteEff = {knowledge:1, thinking:1, fatigue:3, study:2};
+  var sleepEff = {fatigue:-8};
+  if((S.studyPoints || 0) > 0) sleepEff.study = -1;
+  var sleepLines = [LN(subj.sleepLine)];
+  if(seededRand(S.day, 47) < 0.4){
+    sleepLines.push(LI('normal','ねえ、{name}。寝顔もなかなかBeautifulだけど、先生が見てるよ。……ほら、起きて。'));
+  }
+  var seriousLines = [LN(subj.seriousLine, 'normal', 'normal')];
+  if(seededRand(S.day, 53) < 0.3){
+    seriousLines.push(LS('smile','今の質問、鋭かったわね、{name}。授業に真剣なあなた、嫌いじゃないわ。'));
+  }
+  return [
+    intro,
+    choiceLine(subj.name+'の授業、どう受ける？（テスト対策ポイント：'+(S.studyPoints||0)+'）',
+      'normal', 'normal', [
+      {label:'真面目に聞く ― '+subj.seriousLabel, icon:subj.icon,
+       effects:seriousEff, tired:tired, onChoose:attended('serious'),
+       lines:milestoneAware(seriousLines)},
+      {label:'ノートを取る ― '+subj.noteLabel, icon:'knowledge',
+       effects:noteEff, tired:tired, onChoose:attended('note'),
+       lines:milestoneAware([LN(subj.noteLine)])},
+      {label:'居眠りする ― '+subj.sleepLabel, icon:'rest',
+       effects:sleepEff,
+       onChoose:function(){
+         S.lessonDoneDay = S.day;
+         S.lessonStreak = 0;
+         saveGame();
+       },
+       lines:sleepLines}
+    ])
+  ];
+}
+function runLesson(){
+  playDialog(lessonLines(), function(){
+    runAffectionEvents(afterMorning, 2);
+  }, 'classroom');
+}
+
+/* 小テスト問題プール（高校生レベルの一般教養） */
+var QUIZ_POOL = [
+  {subject:'国語', q:'『走れメロス』の作者は誰？', choices:['太宰治','夏目漱石','芥川龍之介'], answer:0,
+   why:'『走れメロス』は太宰治の短編小説。'},
+  {subject:'国語', q:'『枕草子』の作者は誰？', choices:['紫式部','清少納言','小野小町'], answer:1,
+   why:'『枕草子』は清少納言の随筆。「春はあけぼの」で始まる。'},
+  {subject:'国語', q:'「おっしゃる」は何の敬語？', choices:['謙譲語','丁寧語','尊敬語'], answer:2,
+   why:'「おっしゃる」は「言う」の尊敬語。'},
+  {subject:'国語', q:'「矛盾」という言葉の由来は？', choices:['武器を売る商人の話','将棋の対局の話','弓の名人の話'], answer:0,
+   why:'どんな盾も貫く矛と、どんな矛も防ぐ盾を売る商人の故事から。'},
+  {subject:'数学', q:'2の5乗はいくつ？', choices:['10','32','64'], answer:1,
+   why:'2×2×2×2×2＝32。'},
+  {subject:'数学', q:'三角形の内角の和は？', choices:['90度','180度','360度'], answer:1,
+   why:'三角形の内角の和は180度。'},
+  {subject:'数学', q:'方程式 x²−5x＋6＝0 の解は？', choices:['x＝1, 6','x＝−2, −3','x＝2, 3'], answer:2,
+   why:'(x−2)(x−3)＝0 なので x＝2, 3。'},
+  {subject:'数学', q:'200の15％はいくつ？', choices:['15','30','45'], answer:1,
+   why:'200×0.15＝30。'},
+  {subject:'英語', q:'「図書館」を英語で言うと？', choices:['library','hospital','station'], answer:0,
+   why:'図書館は library。'},
+  {subject:'英語', q:'She ___ to school every day. 空欄に入るのは？', choices:['go','goes','going'], answer:1,
+   why:'主語が三人称単数なので goes。'},
+  {subject:'英語', q:'「しかし」を表す英語は？', choices:['because','however','therefore'], answer:1,
+   why:'however が「しかし」。therefore は「それゆえ」。'},
+  {subject:'英語', q:'go の過去形は？', choices:['goed','gone','went'], answer:2,
+   why:'go の過去形は went、過去分詞は gone。'},
+  {subject:'理科', q:'水の化学式は？', choices:['CO₂','H₂O','O₂'], answer:1,
+   why:'水は H₂O（水素2つと酸素1つ）。'},
+  {subject:'理科', q:'光合成で植物が出す気体は？', choices:['二酸化炭素','窒素','酸素'], answer:2,
+   why:'光合成では酸素が発生する。'},
+  {subject:'理科', q:'地球の衛星はどれ？', choices:['月','火星','金星'], answer:0,
+   why:'月は地球の唯一の自然衛星。'},
+  {subject:'理科', q:'氷が水になる変化を何という？', choices:['凝固','融解','蒸発'], answer:1,
+   why:'固体が液体になるのは融解。'},
+  {subject:'社会', q:'江戸幕府を開いたのは誰？', choices:['織田信長','豊臣秀吉','徳川家康'], answer:2,
+   why:'1603年、徳川家康が江戸幕府を開いた。'},
+  {subject:'社会', q:'世界で一番広い海洋は？', choices:['大西洋','太平洋','インド洋'], answer:1,
+   why:'太平洋が世界最大の海洋。'},
+  {subject:'社会', q:'日本国憲法が施行されたのは何年？', choices:['1945年','1947年','1951年'], answer:1,
+   why:'日本国憲法は1947年5月3日に施行された。'},
+  {subject:'社会', q:'EU（欧州連合）の本部がある都市は？', choices:['パリ','ベルリン','ブリュッセル'], answer:2,
+   why:'EUの本部はベルギーのブリュッセル。'},
+  {subject:'国語', q:'「春はあけぼの」で始まる作品は？', choices:['源氏物語','枕草子','徒然草'], answer:1,
+   why:'「春はあけぼの」は『枕草子』の冒頭。'},
+  {subject:'数学', q:'円周率に最も近い値は？', choices:['3.14','3.41','3.04'], answer:0,
+   why:'円周率は約3.14159…。'},
+  {subject:'英語', q:'「美しい」を表す英語の綴りは？', choices:['beautifull','beautiful','beautyful'], answer:1,
+   why:'beautiful が正しい綴り。'},
+  {subject:'理科', q:'力の大きさを表す単位は？', choices:['ジュール','ワット','ニュートン'], answer:2,
+   why:'力の単位はニュートン（N）。'}
+];
+function quizQuestionsForDay(day){
+  var scored = QUIZ_POOL.map(function(q, i){
+    return {q:q, key:seededRand(day * 7 + i, 77 + ((S && S.loop) ? S.loop : 1))};
+  }).sort(function(a, b){ return a.key - b.key; });
+  var picked = [], subjects = {};
+  scored.forEach(function(s){
+    if(picked.length < 3 && !subjects[s.q.subject]){
+      picked.push(s.q); subjects[s.q.subject] = true;
+    }
+  });
+  scored.forEach(function(s){
+    if(picked.length < 3 && picked.indexOf(s.q) < 0) picked.push(s.q);
+  });
+  return picked;
+}
+var quizRun = null;
+function quizResultLines(){
+  var correct = quizRun ? quizRun.correct : 0;
+  var statBonus = Math.min(15, Math.floor((S.stats.knowledge + S.stats.thinking) / 20));
+  var studyBonus = Math.min(10, S.studyPoints || 0);
+  var score = correct * 25 + statBonus + studyBonus;
+  var shioriScore = 88 + Math.floor(seededRand(S.day, 99) * 10);
+  S.quizDoneDay = S.day;
+  S.studyPoints = Math.max(0, (S.studyPoints || 0) - 6);
+  var lines = [];
+  var effects, rankLabel;
+  if(score > shioriScore){
+    rankLabel = '学年1位';
+    effects = {popularity:12, coin:120, affS:5};
+    lines.push(LN('結果発表。{name}の名前が、順位表の一番上にあった。','surprise'));
+    lines.push(LS('surprise','……私の'+shioriScore+'点を超えたのね。悔しいけど、認めるわ。あなたの努力は本物よ、{name}。'));
+    lines.push(LI('kime','Oh Beautiful!!!! 詩織超えだなんて、{name}は最高だね！','smile'));
+  }else if(score >= 85){
+    rankLabel = '学年上位';
+    effects = {popularity:8, coin:80, affS:3};
+    lines.push(LN('結果は学年上位。順位表の上の方に{name}の名前がある。','smile'));
+    lines.push(LS('smile','私が'+shioriScore+'点で、あなたが'+score+'点。……油断できない相手ね。次も楽しみにしてるわ。'));
+  }else if(score >= 65){
+    rankLabel = '平均以上';
+    effects = {popularity:5, coin:40, affS:2};
+    lines.push(LN('結果は平均以上。悪くない手応えだ。','normal'));
+    lines.push(LS('normal','詩織は'+shioriScore+'点よ。あなたもこの調子で頑張れば、もっと上に行けるわ。'));
+  }else if(score >= 40){
+    rankLabel = '平均くらい';
+    effects = {popularity:2, affS:2};
+    lines.push(LN('結果は平均くらい。まだ伸びしろは大きい。','normal'));
+    lines.push(LS('normal','私の'+shioriScore+'点には及ばなかったけど、授業のノートを見直せば次は上がるわ。一緒に頑張りましょう。'));
+  }else{
+    rankLabel = '赤点';
+    effects = {knowledge:4, thinking:2, fatigue:10, affS:3};
+    S.pendingAdvance = true;
+    lines.push(LN('結果は赤点……。答案用紙を見つめてため息が出る。','sad','sad'));
+    lines.push(LS('sad','{name}、放課後は補習よ。私が付き合ってあげるから、今日は一緒に復習しましょう。','sad'));
+    lines.push(LI('sad','ボクもお菓子を持って応援に行くよ。補習が終わったら、甘いもので癒やされようね。','normal'));
+    lines.push(LN('放課後は詩織の補習で終わった。でも、苦手なところはしっかり潰せた。','smile'));
+  }
+  var chips = applyEffects(effects, false);
+  lines.push(sysLine(chips,
+    '小テスト結果：'+correct+'／3問正解・'+score+'点（'+rankLabel+'）'
+    +'／詩織 '+shioriScore+'点'
+    +'（内訳：正解'+(correct*25)+'＋学力'+statBonus+'＋テスト対策'+studyBonus+'）'));
+  saveGame();
+  return lines;
+}
+function quizLines(){
+  var questions = quizQuestionsForDay(S.day);
+  quizRun = {correct:0, total:questions.length};
+  var intro = LN('今日は小テストの日。朝の授業の代わりに、3問のテストを受ける。'
+    +'（テスト対策ポイント：'+(S.studyPoints||0)+'）','normal');
+  intro.icon = 'exam'; intro.iconAlt = '小テスト';
+  var lines = [intro,
+    LS('normal','{name}、準備はいい？ 私はもちろん満点を狙うわ。あなたの実力、見せてもらうわよ。')];
+  questions.forEach(function(q, qi){
+    var options = q.choices.map(function(label, ci){
+      return {
+        label:['A','B','C'][ci]+'．'+label,
+        lines:function(){
+          var correct = ci === q.answer;
+          if(correct) quizRun.correct++;
+          var out = [LN((correct ? '正解！ ' : '残念、不正解……。')+q.why)];
+          if(qi === questions.length - 1){
+            out.push(LN('テスト終了。採点が終わり、結果が発表された。','normal','normal'));
+            out = out.concat(quizResultLines());
+          }
+          return out;
+        }
+      };
+    });
+    lines.push(choiceLine('【第'+(qi+1)+'問／'+q.subject+'】'+q.q, 'normal', null, options));
+  });
+  return lines;
+}
+function runQuiz(){
+  playDialog(quizLines(), function(){
+    runAffectionEvents(function(){
+      if(S.pendingAdvance) advanceDay();
+      else afterMorning();
+    }, 2);
+  }, 'exam');
 }
 
 /* ============ ゲーム進行 ============ */
@@ -1163,6 +1518,12 @@ function morning(){
         else afterMorning();
       }, 2);
     }, ev.bg || 'academy');
+  }else if(S.fatigue >= 100){
+    afterMorning(); /* 強制休養日は授業も休む */
+  }else if(isQuizDay(S.day) && S.quizDoneDay !== S.day){
+    runQuiz();
+  }else if(!isQuizDay(S.day) && S.lessonDoneDay !== S.day){
+    runLesson();
   }else{
     afterMorning();
   }
@@ -1326,7 +1687,10 @@ function fixedEvent(day){
   return null;
 }
 function examEvent(title, topScore, goodScore, midScore){
-  var score = S.stats.knowledge + S.stats.thinking;
+  var baseScore = S.stats.knowledge + S.stats.thinking;
+  var studyBonus = Math.min(30, (S.studyPoints || 0) * 3);
+  var score = baseScore + studyBonus;
+  S.studyPoints = Math.floor((S.studyPoints || 0) / 2);
   var firstLine = LN(title+'の日。静まり返った教室に、鉛筆の音だけが響く。');
   firstLine.icon = 'exam'; firstLine.iconAlt = title;
   var lines = [firstLine];
@@ -1350,7 +1714,8 @@ function examEvent(title, topScore, goodScore, midScore){
     lines.push(LS('sad','……落ち込んでる？ 大丈夫、努力は裏切らないわ。私が保証する。次、一緒に頑張りましょう。'));
   }
   var chips = applyEffects(effects, false);
-  lines.push(sysLine(chips, title+'の結果（知識＋思考＝'+score+'）'));
+  lines.push(sysLine(chips, title+'の結果（知識＋思考＝'+baseScore
+    + (studyBonus ? '＋テスト対策'+studyBonus : '') + '＝'+score+'）'));
   return {consume:true, bg:'exam', lines:lines};
 }
 function popularityEvent(){
@@ -1463,7 +1828,7 @@ function renderShop(){
   ITEMS.forEach(function(item){
     var owned = S.items[item.id] || 0;
     html += '<div class="shop-item">'
-          + '<img class="icon icon-item" src="images/icons/'+(item.type==='gift'?'present':'shop')+'.webp" alt="'+(item.type==='gift'?'プレゼント':'購買部')+'">'
+          + '<img class="icon icon-item" src="images/icons/'+(item.icon||(item.type==='gift'?'present':'shop'))+'.webp" alt="'+item.name+'">'
           + '<div class="shop-item-main">'
           + '<div class="shop-item-name">'+item.name+(owned?' <span class="inv-count">×'+owned+'</span>':'')+'</div>'
           + '<div class="shop-item-desc">'+item.desc+'</div></div>'
@@ -1496,12 +1861,17 @@ function renderStatus(){
     ['詩織の好感度', S.aff.shiori+'（'+affStage(S.aff.shiori)+'）'],
     ['棘薔薇の好感度', S.aff.ibara+'（'+affStage(S.aff.ibara)+'）'],
     ['2人の絆', S.bond],
+    ['テスト対策ポイント', (S.studyPoints||0)+'（授業のノートで貯まる）'],
+    ['授業の集中ストリーク', (S.lessonStreak||0)+'日連続'],
+    ['次の小テスト', (function(){ var n = QUIZ_DAYS.filter(function(d){ return d >= S.day; })[0];
+        return n ? n+'日目（あと'+(n-S.day)+'日）' : 'なし（中間・期末のみ）'; })()],
     ['思い出ポイント', (M.memoryPoints||0)+'（次周ボーナス）'],
     ['エンディング', Object.keys(M.collection).length+'／8 解放']
   ];
   var rowIcons = {'日付':'calendar','所属ルート':(S.route==='council'?'route_shiori':(S.route==='theatre'?'route_ibara':(S.route==='both'?'route_both':'status'))),
     '知識':'knowledge','思考':'thinking','芸術':'art','人気':'popularity','疲労':'fatigue','薔薇コイン':'coin',
-    '詩織の好感度':'affection','棘薔薇の好感度':'affection','2人の絆':'bond','エンディング':'ending'};
+    '詩織の好感度':'affection','棘薔薇の好感度':'affection','2人の絆':'bond','エンディング':'ending',
+    'テスト対策ポイント':'exam','授業の集中ストリーク':'knowledge','次の小テスト':'exam'};
   $('status-detail').innerHTML = '<table>' + rows.map(function(r){
     var ic = rowIcons[r[0]] ? '<img class="icon icon-row" src="images/icons/'+rowIcons[r[0]]+'.webp" alt="'+r[0]+'">' : '';
     return '<tr><td>'+ic+r[0]+'</td><td>'+r[1]+'</td></tr>';
@@ -1515,15 +1885,15 @@ function renderStatus(){
   var html = '';
   owned.forEach(function(item){
     html += '<div class="inv-item">'
-          + '<img class="icon icon-item" src="images/icons/'+(item.type==='gift'?'present':'status')+'.webp" alt="'+(item.type==='gift'?'プレゼント':'アイテム')+'">'
+          + '<img class="icon icon-item" src="images/icons/'+(item.icon||(item.type==='gift'?'present':'status'))+'.webp" alt="'+item.name+'">'
           + '<div class="inv-item-main">'
           + '<div class="inv-item-name">'+item.name+' <span class="inv-count">×'+S.items[item.id]+'</span></div>'
           + '<div class="inv-item-desc">'+item.desc+'</div></div><div>';
     if(item.type === 'gift' && item.target === 'either'){
-      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">詩織へ</button> '
-            + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">棘薔薇へ</button>';
+      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">詩織へ</button> '
+            + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">棘薔薇へ</button>';
     }else if(item.type === 'gift'){
-      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">プレゼントする</button>';
+      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">プレゼントする</button>';
     }else{
       html += '<button class="btn btn-gold btn-buy" data-use="'+item.id+'">使う</button>';
     }
@@ -1549,6 +1919,36 @@ function giftLines(item, target){
   if(item.id === 'rose') return [
     LI('surprise','薔薇の花束！ ボクに贈ってくれるのかい、{name}？'),
     LI('kime','Oh Beautiful!!!! 花もボクも美しい。でも一番美しいのは、贈ってくれた君の心だよ。')];
+  if(item.id === 'giftbox' && target === 'shiori') return [
+    LS('surprise','プレゼントボックス……？ 中身は秘密、ですって。'),
+    LS('smile','ふふ、開ける楽しみまで贈ってくれるのね。ありがとう、{name}。大切に開けるわ。')];
+  if(item.id === 'giftbox') return [
+    LI('surprise','わあ、大きなプレゼントボックス！ 中身は秘密なんだね、{name}？'),
+    LI('kime','Oh Beautiful!!!! 開ける前からワクワクするよ！ 君のサプライズ、最高だね。')];
+  if(item.id === 'letter' && target === 'shiori') return [
+    LS('surprise','封蝋付きの手紙セット……。私の好み、よくわかっているわね。'),
+    LS('smile','ありがとう、{name}。最初の一枚は、あなたへの手紙に使うわ。楽しみにしていて。')];
+  if(item.id === 'letter') return [
+    LI('surprise','手紙セット？ ボクに手紙を書いてくれるのかい、{name}？'),
+    LI('normal','ふふ、字で気持ちを伝えるのも素敵だね。ボクも返事を書くよ。')];
+  if(item.id === 'perfume' && target === 'shiori') return [
+    LS('surprise','薔薇の香水……。この香り、薔薇園の朝みたい。'),
+    LS('smile','ありがとう、{name}。創立祭の日につけていくわ。あなたに気づいてもらえるようにね。')];
+  if(item.id === 'perfume') return [
+    LI('surprise','薔薇の香水！ ボクに似合う香りだね、{name}。'),
+    LI('kime','Oh Beautiful!!!! 舞台に立つとき、この香りがボクを輝かせてくれるよ。')];
+  if(item.id === 'plush' && target === 'shiori') return [
+    LS('surprise','白うさぎのぬいぐるみ……？ 私に、ですか。'),
+    LS('sad','……ふふ、実はこういうの、嫌いじゃないの。部屋に飾るわ。内緒よ、{name}。')];
+  if(item.id === 'plush') return [
+    LI('surprise','白うさぎのぬいぐるみ！！ {name}、ボクにくれるのかい？'),
+    LI('kime','Oh Beautiful!!!! ふわふわで可愛い！ 母さんのリボンとお揃いの色だね。大切にするよ。')];
+  if(item.id === 'pen' && target === 'shiori') return [
+    LS('surprise','万年筆……。深紅の軸に、金のペン先。私の好みをよく知っているわね。'),
+    LS('smile','ありがとう、{name}。生徒会の書類は、これで書くわ。あなたのことを思い出しながらね。')];
+  if(item.id === 'pen') return [
+    LI('surprise','万年筆？ ボクは字を書くより舞台に立つ方が得意だけど……。'),
+    LI('normal','でも、君が選んでくれたものは大切だよ。台本の書き込みに使うね、{name}。')];
   return [LN(item.name+'を渡した。')];
 }
 function useItem(id, target){
@@ -1562,7 +1962,8 @@ function useItem(id, target){
   if(item.type === 'gift'){
     var t = target || item.target;
     if(item.target === 'either'){
-      effects[t === 'shiori' ? 'affS' : 'affI'] = item.giftAmount;
+      effects[t === 'shiori' ? 'affS' : 'affI'] =
+        item.giftAmounts ? item.giftAmounts[t] : item.giftAmount;
     }
     lines = giftLines(item, t);
     var giftChoice = giftChoiceLine(item, t);
@@ -1578,11 +1979,14 @@ function useItem(id, target){
   }else{
     lines = [LN(item.name+'を使った。')];
   }
+  if(item.icon && lines[0]){ lines[0].icon = item.icon; lines[0].iconAlt = item.name; }
   var chips = applyEffects(effects, false);
   lines.push(sysLine(chips, ''));
   saveGame();
   var itemBg = {sweets:'courtyard', tea:'council', rose:'courtyard', drink:'rest',
-                reference:'library', score:'theatre', poster:'broadcast'}[id] || 'academy';
+                reference:'library', score:'theatre', poster:'broadcast',
+                giftbox:'courtyard', letter:'library', perfume:'courtyard',
+                plush:'courtyard', pen:'council'}[id] || 'academy';
   playDialog(lines, function(){
     runAffectionEvents(function(){ renderStatus(); showScreen('status'); }, 2);
   }, itemBg);
@@ -1737,6 +2141,10 @@ if(/[?&]debug=1/.test(location.search)){
     queueAffectionEvents:queueAffectionEvents,
     runAffectionEvents:function(cb){ runAffectionEvents(cb||function(){}, 6); },
     dialogText:function(){ return document.getElementById('dialog-text').textContent; },
+    subjectForDay:function(day){ return subjectForDay(day).name; },
+    quizDays:QUIZ_DAYS.slice(),
+    quizQuestions:function(day){ return quizQuestionsForDay(day).map(function(q){ return {q:q.q, answer:q.choices[q.answer]}; }); },
+    quizPoolSize:QUIZ_POOL.length,
     endings:ENDINGS.map(function(e){ return e.id; })
   };
 }
