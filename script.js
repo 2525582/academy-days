@@ -232,14 +232,18 @@ function renderHome(){
   $('home-playername').textContent = S.name;
   $('home-loop').textContent = (S.loop > 1 ? S.loop+'周目　' : '') + (S.route ? routeName() : '');
   var ev = $('today-event');
-  if(EVENT_DAYS[S.day]){ ev.hidden = false; ev.textContent = '☆ 今日の行事：'+EVENT_DAYS[S.day]; }
+  if(EVENT_DAYS[S.day]){
+    ev.hidden = false;
+    var evIcon = (S.day===14||S.day===35) ? 'exam' : (S.day===45 ? 'festival' : (S.day===28 ? 'popularity' : 'calendar'));
+    ev.innerHTML = '<img class="icon icon-head" src="images/icons/'+evIcon+'.webp" alt="行事">☆ 今日の行事：'+EVENT_DAYS[S.day];
+  }
   else ev.hidden = true;
   renderCalendar();
 
   var html = '';
   STAT_DEFS.forEach(function(def){
     var v = S.stats[def.key];
-    html += '<div class="stat-row"><span class="stat-label">'+def.label+'</span>'
+    html += '<div class="stat-row"><span class="stat-label"><img class="icon icon-stat" src="images/icons/'+def.key+'.webp" alt="'+def.label+'">'+def.label+'</span>'
           + '<div class="bar"><div class="bar-fill" style="width:'+clamp(v/3,0,100)+'%"></div></div>'
           + '<span class="stat-value">'+v+'</span></div>';
   });
@@ -269,9 +273,10 @@ function renderHome(){
     var costNote = (a.cost && S.coin < a.cost) ? '（コイン不足）' : '';
     list += '<button class="action-card'+(a.wide?' wide':'')+(a.id==='rooftop'?' rooftop':'')
           + '" data-action="'+a.id+'"'+disabled+'>'
-          + '<span class="action-place">'+a.place+'</span>'
+          + '<img class="icon icon-action" src="images/icons/'+a.id+'.webp" alt="'+a.place+'">'
+          + '<span class="action-main"><span class="action-place">'+a.place+'</span>'
           + '<span class="action-who">'+a.who+costNote+'</span>'
-          + '<span class="action-effect">'+effectTextFor(a)+'</span></button>';
+          + '<span class="action-effect">'+effectTextFor(a)+'</span></span></button>';
   });
   $('action-list').innerHTML = list;
   var cards = $('action-list').querySelectorAll('[data-action]');
@@ -311,8 +316,16 @@ function renderDialogLine(){
   var imgL = $('dialog-img-left'), imgR = $('dialog-img-right'), cg = $('dialog-cg');
   var nameEl = $('dialog-name'), textEl = $('dialog-text');
   var choicesEl = $('dialog-choices'), nextBtn = $('dialog-next'), effEl = $('dialog-effects');
+  var dialogIcon = $('dialog-icon');
   choicesEl.innerHTML = '';
   effEl.innerHTML = '';
+  if(line.icon){
+    dialogIcon.src = 'images/icons/'+line.icon+'.webp';
+    dialogIcon.alt = line.iconAlt || '';
+    dialogIcon.hidden = false;
+  }else{
+    dialogIcon.hidden = true;
+  }
 
   if(line.choice){
     nameEl.textContent = '';
@@ -327,7 +340,13 @@ function renderDialogLine(){
     line.choice.forEach(function(opt, idx){
       var b = document.createElement('button');
       b.className = 'btn btn-ghost dialog-choice';
-      b.textContent = opt.label;
+      if(opt.icon){
+        b.innerHTML = '<img class="icon icon-choice" src="images/icons/'+opt.icon+'.webp" alt="">'
+                    + '<span></span>';
+        b.querySelector('span').textContent = opt.label;
+      }else{
+        b.textContent = opt.label;
+      }
       b.addEventListener('click', function(){ chooseDialogOption(idx); });
       choicesEl.appendChild(b);
     });
@@ -563,13 +582,13 @@ function routeSelectionLines(){
     LI('serious','詩織こそ、{name}の輝きを書類の山に埋もれさせる気かい？','angry'),
     LN('生徒会ルート：生徒会室の効果アップ、詩織と仲良くなりやすい（演劇部は少し下がる）。\n演劇部ルート：演劇部の効果アップ、棘薔薇と仲良くなりやすい（生徒会室は少し下がる）。\n両立ルート：両方に所属。疲労が溜まりやすく難易度は高いが、2人と一緒に明日へ進む道が開ける。','normal','normal'),
     {who:'narr', s:'normal', i:'normal', text:'どこに所属する？', choice:[
-      {label:'生徒会に所属する（詩織ルート）', route:'council', effects:{affS:3}, lines:[
+      {label:'生徒会に所属する（詩織ルート）', icon:'route_shiori', route:'council', effects:{affS:3}, lines:[
         LS('smile','ふふ、正しい選択よ、{name}。一緒に完璧な創立祭を作りましょう。','sad'),
         LI('sad','むう、詩織に取られた……。でも、たまには演劇部にも遊びに来てね、{name}。','smile')]},
-      {label:'演劇部に所属する（棘薔薇ルート）', route:'theatre', effects:{affI:3}, lines:[
+      {label:'演劇部に所属する（棘薔薇ルート）', icon:'route_ibara', route:'theatre', effects:{affI:3}, lines:[
         LI('kime','Oh Beautiful!!!! ようこそ演劇部へ、{name}！ 最高の舞台を作ろうね！','angry'),
         LS('angry','……っ。まあ、あなたの選択を尊重するわ。でも生徒会の仕事も、たまには手伝ってちょうだいね。','kime')]},
-      {label:'両方に所属する（両立ルート／難易度：高）', route:'both', effects:{bond:4, affS:2, affI:2}, lines:[
+      {label:'両方に所属する（両立ルート／難易度：高）', icon:'route_both', route:'both', effects:{bond:4, affS:2, affI:2}, lines:[
         LS('surprise','両方……！？ {name}、本気なの？ 生徒会と演劇部、両立なんて前例がないわよ！','surprise'),
         LI('surprise','Oh……Beautiful？ いや、驚いたよ{name}。詩織とボク、両方とやっていく気かい？','surprise'),
         LS('angry','棘薔薇の稽古は夜までかかるのよ。疲れて倒れても知らないから！','serious'),
@@ -696,7 +715,9 @@ function fixedEvent(day){
 }
 function examEvent(title, topScore, goodScore, midScore){
   var score = S.stats.knowledge + S.stats.thinking;
-  var lines = [LN(title+'の日。静まり返った教室に、鉛筆の音だけが響く。')];
+  var firstLine = LN(title+'の日。静まり返った教室に、鉛筆の音だけが響く。');
+  firstLine.icon = 'exam'; firstLine.iconAlt = title;
+  var lines = [firstLine];
   var effects;
   if(score >= topScore){
     effects = {affS:8, popularity:15};
@@ -722,7 +743,9 @@ function examEvent(title, topScore, goodScore, midScore){
 }
 function popularityEvent(){
   var score = S.stats.popularity + S.stats.art;
-  var lines = [LN('創立祭の人気投票・中間発表。掲示板の前に生徒たちが群がっている。','normal','normal')];
+  var popLine = LN('創立祭の人気投票・中間発表。掲示板の前に生徒たちが群がっている。','normal','normal');
+  popLine.icon = 'popularity'; popLine.iconAlt = '人気投票';
+  var lines = [popLine];
   var effects;
   if(score >= 300){
     effects = {popularity:20, affI:5};
@@ -790,7 +813,7 @@ function determineEnding(){
 }
 function festivalAndEnding(){
   playDialog([
-    LCG('cg_key','5月15日。ついに創立祭当日を迎えた。薔薇の香りと歓声が学園を包む。'),
+    (function(){ var l = LCG('cg_key','5月15日。ついに創立祭当日を迎えた。薔薇の香りと歓声が学園を包む。'); l.icon='festival'; l.iconAlt='創立祭'; return l; })(),
     LS('smile','{name}、45日間ありがとう。今日は最高の一日にしましょう。','normal'),
     LI('kime','Oh Beautiful!!!! さあ、幕が上がるよ、{name}！','smile'),
     LN('転入生の45日間の集大成が、今ここに幕を開ける――。','normal','normal')
@@ -827,10 +850,12 @@ function renderShop(){
   var html = '';
   ITEMS.forEach(function(item){
     var owned = S.items[item.id] || 0;
-    html += '<div class="shop-item"><div class="shop-item-main">'
+    html += '<div class="shop-item">'
+          + '<img class="icon icon-item" src="images/icons/'+(item.type==='gift'?'present':'shop')+'.webp" alt="'+(item.type==='gift'?'プレゼント':'購買部')+'">'
+          + '<div class="shop-item-main">'
           + '<div class="shop-item-name">'+item.name+(owned?' <span class="inv-count">×'+owned+'</span>':'')+'</div>'
           + '<div class="shop-item-desc">'+item.desc+'</div></div>'
-          + '<div><div class="shop-price">'+item.price+'コイン</div>'
+          + '<div><div class="shop-price"><img class="icon icon-price" src="images/icons/coin.webp" alt="薔薇コイン">'+item.price+'コイン</div>'
           + '<button class="btn btn-gold btn-buy" data-buy="'+item.id+'"'+(S.coin<item.price?' disabled':'')+'>買う</button></div></div>';
   });
   $('shop-list').innerHTML = html;
@@ -862,8 +887,12 @@ function renderStatus(){
     ['思い出ポイント', (M.memoryPoints||0)+'（次周ボーナス）'],
     ['エンディング', Object.keys(M.collection).length+'／8 解放']
   ];
+  var rowIcons = {'日付':'calendar','所属ルート':(S.route==='council'?'route_shiori':(S.route==='theatre'?'route_ibara':(S.route==='both'?'route_both':'status'))),
+    '知識':'knowledge','思考':'thinking','芸術':'art','人気':'popularity','疲労':'fatigue','薔薇コイン':'coin',
+    '詩織の好感度':'affection','棘薔薇の好感度':'affection','2人の絆':'bond','エンディング':'ending'};
   $('status-detail').innerHTML = '<table>' + rows.map(function(r){
-    return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';
+    var ic = rowIcons[r[0]] ? '<img class="icon icon-row" src="images/icons/'+rowIcons[r[0]]+'.webp" alt="'+r[0]+'">' : '';
+    return '<tr><td>'+ic+r[0]+'</td><td>'+r[1]+'</td></tr>';
   }).join('') + '</table>';
 
   var owned = ITEMS.filter(function(it){ return (S.items[it.id]||0) > 0; });
@@ -873,14 +902,16 @@ function renderStatus(){
   }
   var html = '';
   owned.forEach(function(item){
-    html += '<div class="inv-item"><div class="inv-item-main">'
+    html += '<div class="inv-item">'
+          + '<img class="icon icon-item" src="images/icons/'+(item.type==='gift'?'present':'status')+'.webp" alt="'+(item.type==='gift'?'プレゼント':'アイテム')+'">'
+          + '<div class="inv-item-main">'
           + '<div class="inv-item-name">'+item.name+' <span class="inv-count">×'+S.items[item.id]+'</span></div>'
           + '<div class="inv-item-desc">'+item.desc+'</div></div><div>';
     if(item.type === 'gift' && item.target === 'either'){
-      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori">詩織へ</button> '
-            + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara">棘薔薇へ</button>';
+      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">詩織へ</button> '
+            + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">棘薔薇へ</button>';
     }else if(item.type === 'gift'){
-      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'">プレゼントする</button>';
+      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'"><img class="icon icon-btn-sm" src="images/icons/present.webp" alt="プレゼント">プレゼントする</button>';
     }else{
       html += '<button class="btn btn-gold btn-buy" data-use="'+item.id+'">使う</button>';
     }
@@ -947,7 +978,7 @@ function renderCollection(){
     var unlocked = !!M.collection[e.id];
     html += '<div class="collection-item'+(unlocked?'':' locked')+'">'
           + '<img src="'+e.img+'" alt="">'
-          + '<div><div class="collection-badge">'+(unlocked?'☆ 解放済み':'？？？ 未解放')+'</div>'
+          + '<div><div class="collection-badge"><img class="icon icon-row" src="images/icons/ending.webp" alt="エンディング">'+(unlocked?'☆ 解放済み':'？？？ 未解放')+'</div>'
           + '<div class="collection-name">'+(unlocked?e.title:'？？？？？')+'</div>'
           + '<div class="collection-hint">条件ヒント：'+e.hint+'</div></div></div>';
   });

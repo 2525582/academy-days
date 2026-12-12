@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -23,9 +23,9 @@
     <p class="title-desc">転入生のあなたと、ライバル2人。<br>創立祭までの45日間、誰と、どう過ごす？</p>
     <div id="title-meta" class="title-meta"></div>
     <div class="title-buttons">
-      <button id="btn-continue" class="btn btn-gold btn-big" hidden>つづきから</button>
-      <button id="btn-newgame" class="btn btn-crimson btn-big">はじめから</button>
-      <button id="btn-title-collection" class="btn btn-ghost btn-big">エンディングコレクション</button>
+      <button id="btn-continue" class="btn btn-gold btn-big" hidden><img class="icon icon-btn" src="images/icons/continue.webp" alt="つづきから">つづきから</button>
+      <button id="btn-newgame" class="btn btn-crimson btn-big"><img class="icon icon-btn" src="images/icons/start.webp" alt="はじめから">はじめから</button>
+      <button id="btn-title-collection" class="btn btn-ghost btn-big"><img class="icon icon-btn" src="images/icons/ending.webp" alt="エンディング">エンディングコレクション</button>
     </div>
     <p class="title-author">作者：ぱんだ ✧ 西園寺詩織 × 華園棘薔薇</p>
   </div>
@@ -39,7 +39,7 @@
     <p class="panel-text">4月1日。薔薇の香る学園に、あなたは転入してきた。<br>名前を教えてください（空欄なら「転入生」になります）。</p>
     <input id="input-name" class="name-input" type="text" maxlength="10" placeholder="転入生" autocomplete="off">
     <div id="name-bonus" class="bonus-note"></div>
-    <button id="btn-start" class="btn btn-crimson btn-big">入学する</button>
+    <button id="btn-start" class="btn btn-crimson btn-big"><img class="icon icon-btn" src="images/icons/start.webp" alt="入学">入学する</button>
     <button id="btn-name-back" class="btn btn-ghost">タイトルへ戻る</button>
   </div>
 </section>
@@ -52,11 +52,16 @@
       <div id="home-daycount" class="home-daycount">1日目 ／ 創立祭まであと44日</div>
     </div>
     <div class="coin-box">
-      <span class="coin-label">薔薇コイン</span>
-      <span id="home-coin" class="coin-value">100</span>
+      <img class="icon icon-coin" src="images/icons/coin.webp" alt="薔薇コイン">
+      <span class="coin-text"><span class="coin-label">薔薇コイン</span>
+      <span id="home-coin" class="coin-value">100</span></span>
     </div>
   </header>
 
+  <div class="calendar-head">
+    <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/calendar.webp" alt="カレンダー">カレンダー</span>
+    <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/festival.webp" alt="創立祭">創立祭 5月15日</span>
+  </div>
   <div id="calendar" class="calendar" aria-label="カレンダー"></div>
   <div id="today-event" class="today-event" hidden></div>
 
@@ -67,7 +72,7 @@
     </div>
     <div id="stat-bars"></div>
     <div class="fatigue-row">
-      <span class="stat-label">疲労</span>
+      <span class="stat-label"><img class="icon icon-stat" src="images/icons/fatigue.webp" alt="疲労">疲労</span>
       <div class="bar bar-fatigue"><div id="fatigue-fill" class="bar-fill"></div></div>
       <span id="fatigue-value" class="stat-value">0</span>
     </div>
@@ -79,13 +84,13 @@
       <img src="images/shiori_normal.webp" alt="西園寺詩織">
       <div class="affection-info">
         <div class="affection-name">西園寺詩織</div>
-        <div class="affection-stage" id="aff-shiori-stage">初対面</div>
+        <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-shiori-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-shiori-fill" class="bar-fill fill-shiori"></div></div>
         <div class="affection-value" id="aff-shiori-value">0</div>
       </div>
     </div>
     <div class="bond-box">
-      <div class="bond-label">2人の絆</div>
+      <img class="icon icon-bond" src="images/icons/bond.webp" alt="2人の絆"><div class="bond-label">2人の絆</div>
       <div class="bond-value" id="bond-value">0</div>
       <div class="bar bar-bond"><div id="bond-fill" class="bar-fill fill-bond"></div></div>
     </div>
@@ -93,7 +98,7 @@
       <img src="images/ibara_normal.webp" alt="華園棘薔薇">
       <div class="affection-info">
         <div class="affection-name">華園棘薔薇</div>
-        <div class="affection-stage" id="aff-ibara-stage">初対面</div>
+        <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-ibara-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-ibara-fill" class="bar-fill fill-ibara"></div></div>
         <div class="affection-value" id="aff-ibara-value">0</div>
       </div>
@@ -104,9 +109,9 @@
   <div id="action-list" class="action-list"></div>
 
   <nav class="bottom-nav">
-    <button id="btn-shop" class="btn btn-nav">購買部<br><small>ショップ</small></button>
-    <button id="btn-status" class="btn btn-nav">状態<br><small>セーブ・アイテム</small></button>
-    <button id="btn-collection" class="btn btn-nav">回想<br><small>エンディング</small></button>
+    <button id="btn-shop" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/shop.webp" alt="購買部">購買部<br><small>ショップ</small></button>
+    <button id="btn-status" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/status.webp" alt="状態">状態<br><small>セーブ・アイテム</small></button>
+    <button id="btn-collection" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/collection.webp" alt="回想">回想<br><small>エンディング</small></button>
   </nav>
 </section>
 
@@ -114,8 +119,8 @@
 <section id="screen-shop" class="screen">
   <header class="sub-header">
     <button class="btn btn-back" data-back="home">← 戻る</button>
-    <h2>購買部</h2>
-    <div class="coin-box"><span class="coin-label">薔薇コイン</span><span id="shop-coin" class="coin-value">0</span></div>
+    <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/shop.webp" alt="購買部">購買部</h2>
+    <div class="coin-box"><img class="icon icon-coin" src="images/icons/coin.webp" alt="薔薇コイン"><span class="coin-text"><span class="coin-label">薔薇コイン</span><span id="shop-coin" class="coin-value">0</span></span></div>
   </header>
   <p class="sub-desc">買ったアイテムは「状態」画面から使ったり、2人にプレゼントしたりできます。買い物で日は進みません。</p>
   <div id="shop-list" class="shop-list"></div>
@@ -125,18 +130,18 @@
 <section id="screen-status" class="screen">
   <header class="sub-header">
     <button class="btn btn-back" data-back="home">← 戻る</button>
-    <h2>状態</h2>
+    <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/status.webp" alt="状態">状態</h2>
     <span></span>
   </header>
   <div id="status-detail" class="status-detail"></div>
 
-  <h3 class="section-title">✧ 所持アイテム ✧</h3>
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
   <div id="inventory-list" class="inventory-list"></div>
 
-  <h3 class="section-title">✧ セーブデータ ✧</h3>
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/save.webp" alt="セーブ">✧ セーブデータ ✧</h3>
   <div class="save-box">
     <p class="sub-desc">進行は自動でこのブラウザに保存されます。テキストで書き出しておくと、ブラウザの記録が消えても続きから遊べます。</p>
-    <button id="btn-export" class="btn btn-gold btn-big">セーブデータをテキストで出す</button>
+    <button id="btn-export" class="btn btn-gold btn-big"><img class="icon icon-btn" src="images/icons/save.webp" alt="セーブ">セーブデータをテキストで出す</button>
     <textarea id="save-text" class="save-text" rows="4" placeholder="ここにセーブデータのテキストが出ます／貼り付けて読み込めます"></textarea>
     <button id="btn-import" class="btn btn-ghost btn-big">貼り付けたテキストを読み込む</button>
     <button id="btn-reset" class="btn btn-danger btn-big">最初からやり直す</button>
@@ -148,7 +153,7 @@
 <section id="screen-collection" class="screen">
   <header class="sub-header">
     <button class="btn btn-back" id="btn-collection-back">← 戻る</button>
-    <h2>エンディングコレクション</h2>
+    <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/collection.webp" alt="コレクション">エンディングコレクション</h2>
     <span id="collection-count" class="collection-count"></span>
   </header>
   <div id="collection-list" class="collection-list"></div>
@@ -157,15 +162,15 @@
 <!-- ===== エンディング画面 ===== -->
 <section id="screen-ending" class="screen">
   <div class="ending-inner">
-    <p class="panel-kicker">✧ ENDING ✧</p>
+    <p class="panel-kicker"><img class="icon icon-ending" src="images/icons/ending.webp" alt="エンディング"><br>✧ ENDING ✧</p>
     <img id="ending-img" class="ending-img" src="images/cg_rooftop.webp" alt="">
     <h2 id="ending-title" class="ending-title"></h2>
     <div id="ending-text" class="ending-text"></div>
     <div id="ending-result" class="ending-result"></div>
     <div class="title-buttons">
-      <button id="btn-next-loop" class="btn btn-crimson btn-big">次の周回をはじめる</button>
-      <button id="btn-ending-collection" class="btn btn-ghost btn-big">コレクションを見る</button>
-      <button id="btn-ending-title" class="btn btn-ghost btn-big">タイトルへ</button>
+      <button id="btn-next-loop" class="btn btn-crimson btn-big"><img class="icon icon-btn" src="images/icons/start.webp" alt="次の周回">次の周回をはじめる</button>
+      <button id="btn-ending-collection" class="btn btn-ghost btn-big"><img class="icon icon-btn" src="images/icons/collection.webp" alt="コレクション">コレクションを見る</button>
+      <button id="btn-ending-title" class="btn btn-ghost btn-big"><img class="icon icon-btn" src="images/icons/continue.webp" alt="タイトルへ">タイトルへ</button>
     </div>
   </div>
 </section>
@@ -178,6 +183,7 @@
     <img id="dialog-cg" class="dialog-cg" alt="" hidden>
   </div>
   <div class="dialog-box">
+    <img id="dialog-icon" class="icon icon-dialog" alt="" hidden>
     <div id="dialog-name" class="dialog-name"></div>
     <p id="dialog-text" class="dialog-text"></p>
     <div id="dialog-effects" class="dialog-effects"></div>
@@ -188,6 +194,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=1"></script>
+<script src="script.js?v=3"></script>
 </body>
 </html>
