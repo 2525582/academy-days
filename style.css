@@ -739,3 +739,68 @@ button:active{transform:scale(.98)}
   .route-goal{padding:10px 12px}
   .route-goal-title{font-size:16px}
 }
+
+/* ===== v9 追加機能 ===== */
+.btn-sound{
+  position:fixed;top:10px;right:10px;z-index:60;
+  font-size:13px;font-weight:800;color:var(--wine);
+  background:rgba(255,255,255,.92);border:1px solid var(--gold-soft);
+  border-radius:2px;padding:7px 14px 7px 16px;min-height:36px;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  box-shadow:0 3px 10px rgba(168,50,66,.18);
+}
+.btn-sound.muted{color:var(--muted);opacity:.75}
+.weather-note{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.cal-weather{display:block;font-size:10px;color:var(--gold-bright);font-weight:700;line-height:1.2}
+.cal-cell.festival .cal-weather{color:#ffe9ec}
+.goal-line{
+  margin:0 0 8px;padding:6px 12px;font-size:13.5px;font-weight:700;color:var(--gold-bright);
+  background:linear-gradient(90deg,#fdf3dd,#fff6f1);
+  border:1px solid var(--gold-soft);border-radius:2px;
+}
+.goal-progress{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.goal-progress-title{font-weight:800;color:var(--wine);font-size:14.5px;margin-bottom:4px}
+.goal-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}
+.goal-row b{color:var(--crimson)}
+.goal-row b.goal-done{color:var(--gold-bright)}
+.inner-box{margin-top:6px}
+.inner-label{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.05em}
+.inner-stage{display:block;font-size:11.5px;font-weight:700;color:var(--wine);line-height:1.35}
+.bar-inner{height:7px;margin-top:2px}
+.fill-inner-shiori{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,#5b7fa6,#c94a5e)}
+.fill-inner-ibara{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,#7a5ba6,#c05a78)}
+.date-box{
+  margin:14px 0;padding:14px 16px;border-radius:2px;
+  background:linear-gradient(160deg,#fff6f1,#fdeef0);
+  border:1px solid var(--gold-soft);
+  box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px rgba(232,200,122,.55),inset 4px 0 0 var(--crimson),0 8px 24px rgba(168,50,66,.12);
+}
+.date-box-title{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--wine);text-align:center}
+.date-box-text{font-size:14.5px;color:var(--muted);margin:6px 0 4px;text-align:center}
+.date-box .btn-big{margin-bottom:2px}
+.question-list{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.question-group{
+  padding:12px 14px;border-radius:2px;background:linear-gradient(170deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);box-shadow:0 6px 20px rgba(168,50,66,.08);
+}
+.question-group-title{font-family:var(--serif);font-size:16.5px;font-weight:700;color:var(--wine);margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.question-btn{display:block;width:100%;text-align:left;font-size:15.5px;padding:11px 16px;min-height:48px;margin:6px 0;border-radius:2px;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.question-seen{color:var(--gold-bright);font-size:12.5px;font-weight:800}
+.memory-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.memory-item{
+  padding:10px 14px;border-radius:2px;background:linear-gradient(170deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--gold-soft);
+}
+.memory-item summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.memory-item summary::-webkit-details-marker{display:none}
+.memory-date{font-size:12.5px;font-weight:800;color:var(--gold-bright);white-space:nowrap}
+.memory-title{font-family:var(--serif);font-size:16.5px;font-weight:700;color:var(--wine)}
+.memory-summary{font-size:14px;color:var(--muted);margin:6px 0 0}
+.memory-body{font-size:14px;line-height:1.7;margin:8px 0 2px;padding:10px 12px;background:#fff8f4;border:1px dashed #ecd2ca;border-radius:2px}
+@media (max-width:430px){
+  .btn-sound{top:8px;right:8px;font-size:12px;padding:6px 12px 6px 14px}
+  .inner-stage{font-size:10.5px}
+  .goal-line{font-size:12.5px}
+  .date-box-title{font-size:17px}
+}

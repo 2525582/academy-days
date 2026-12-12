@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
+
+<button id="btn-sound" class="btn-sound" type="button" aria-label="音のオン・オフ">音 ON</button>
 
 <!-- ===== タイトル画面 ===== -->
 <section id="screen-title" class="screen active">
@@ -89,6 +91,7 @@
       <span id="home-loop" class="loop-label"></span>
     </div>
     <div id="home-route-rec" class="route-rec-line" hidden></div>
+    <div id="home-goal" class="goal-line" hidden></div>
     <div id="stat-bars"></div>
     <div class="fatigue-row">
       <span class="stat-label"><img class="icon icon-stat" src="images/icons/fatigue.webp" alt="疲労">疲労</span>
@@ -108,6 +111,7 @@
         <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-shiori-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-shiori-fill" class="bar-fill fill-shiori"></div></div>
         <div class="affection-value" id="aff-shiori-value">0</div>
+        <div class="inner-box"><span class="inner-label">プレッシャー</span><span id="inner-shiori-label" class="inner-stage">落ち着いている</span><div class="bar bar-inner"><div id="inner-shiori-fill" class="bar-fill fill-inner-shiori"></div></div></div>
       </div>
     </div>
     <div class="bond-box">
@@ -124,9 +128,12 @@
         <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-ibara-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-ibara-fill" class="bar-fill fill-ibara"></div></div>
         <div class="affection-value" id="aff-ibara-value">0</div>
+        <div class="inner-box"><span class="inner-label">さみしさ</span><span id="inner-ibara-label" class="inner-stage">満たされている</span><div class="bar bar-inner"><div id="inner-ibara-fill" class="bar-fill fill-inner-ibara"></div></div></div>
       </div>
     </div>
   </div>
+
+  <div id="date-box" class="date-box" hidden></div>
 
   <h2 class="section-title">✧ 学園マップ ✧</h2>
   <p class="map-note">ピンをタップして行き先を選ぼう。詩織と棘薔薇がいる場所では好感度ボーナス！</p>
@@ -167,6 +174,10 @@
   </header>
   <div id="status-detail" class="status-detail"></div>
 
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="質問コーナー">✧ 質問コーナー ✧</h3>
+  <p class="sub-desc">好感度の段階が上がると、2人に聞ける質問が増えていくよ。</p>
+  <div id="question-list" class="question-list"></div>
+
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
   <div id="inventory-list" class="inventory-list"></div>
 
@@ -192,6 +203,12 @@
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="好感度イベント">✧ 好感度イベント ✧</h3>
   <p class="sub-desc">好感度の段階が上がると発生する、2人との特別な会話イベント。<span id="aff-event-count"></span></p>
   <div id="aff-event-list" class="collection-list"></div>
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/collection.webp" alt="思い出ログ">✧ 思い出ログ ✧</h3>
+  <p class="sub-desc">これまでの出来事を日付付きで記録しているよ。タップすると読み返せる。<span id="memory-count"></span></p>
+  <div id="memory-list" class="memory-list"></div>
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/ending.webp" alt="実績・称号">✧ 実績・称号 ✧</h3>
+  <p class="sub-desc">条件を満たすと称号が解放されるよ。<span id="achievement-count"></span></p>
+  <div id="achievement-list" class="collection-list"></div>
 </section>
 
 <!-- ===== エンディング画面 ===== -->
@@ -230,6 +247,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=8"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>

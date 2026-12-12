@@ -133,6 +133,19 @@ function modifiedEffects(action){
   }else if(S.route === 'both'){
     if(eff.fatigue && eff.fatigue > 0) eff.fatigue += 12;
   }
+  /* 天気の影響（小さめ） */
+  var w = weatherForDay(S.day).id;
+  if(w === 'rain'){
+    if(action.id === 'courtyard'){ eff.popularity = Math.max(0,(eff.popularity||0)-2); eff.fatigue = -6; }
+    if(action.id === 'library'){ eff.knowledge = (eff.knowledge||0)+2; }
+    if(action.id === 'rooftop'){ eff.fatigue = -2; }
+  }else if(w === 'wind'){
+    if(action.id === 'broadcast'){ eff.popularity = (eff.popularity||0)+2; }
+    if(action.id === 'rooftop'){ eff.bond = (eff.bond||0)+2; }
+  }else if(w === 'sunny'){
+    if(action.id === 'courtyard'){ eff.affI = (eff.affI||0)+1; }
+    if(action.id === 'rooftop'){ eff.fatigue = (eff.fatigue||0)-4; }
+  }
   return eff;
 }
 function effectTextFor(action){
@@ -187,13 +200,23 @@ var dialogOnDone = null;
 var dialogOpen = false;
 var collectionReturnTo = 'title';
 
-function defaultMeta(){ return {collection:{}, loops:0, memoryPoints:0, affEventsSeen:{}}; }
+function defaultMeta(){ return {collection:{}, loops:0, memoryPoints:0, affEventsSeen:{},
+  memories:[], achievements:{}, questionsSeen:{}, soundOn:true,
+  counters:{gifts:0, sleepLessons:0, dates:0, randomEvents:0, quizWins:0}}; }
 function normalizeMeta(m){
   if(!m || typeof m !== 'object') return defaultMeta();
   if(!m.collection) m.collection = {};
   if(!m.affEventsSeen) m.affEventsSeen = {};
   if(typeof m.loops !== 'number') m.loops = 0;
   if(typeof m.memoryPoints !== 'number') m.memoryPoints = 0;
+  if(!Array.isArray(m.memories)) m.memories = [];
+  if(!m.achievements) m.achievements = {};
+  if(!m.questionsSeen) m.questionsSeen = {};
+  if(typeof m.soundOn !== 'boolean') m.soundOn = true;
+  if(!m.counters) m.counters = {};
+  ['gifts','sleepLessons','dates','randomEvents','quizWins'].forEach(function(k){
+    if(typeof m.counters[k] !== 'number') m.counters[k] = 0;
+  });
   return m;
 }
 function loadMeta(){
@@ -220,6 +243,14 @@ function normalizeState(s){
   if(typeof s.lessonStreak !== 'number') s.lessonStreak = 0;
   if(typeof s.lessonDoneDay !== 'number') s.lessonDoneDay = 0;
   if(typeof s.quizDoneDay !== 'number') s.quizDoneDay = 0;
+  if(!s.inner) s.inner = {pressure:20, loneliness:25};
+  if(typeof s.inner.pressure !== 'number') s.inner.pressure = 20;
+  if(typeof s.inner.loneliness !== 'number') s.inner.loneliness = 25;
+  if(!s.metToday) s.metToday = {shiori:false, ibara:false};
+  if(typeof s.dateDoneDay !== 'number') s.dateDoneDay = 0;
+  if(typeof s.lastRandomId !== 'string') s.lastRandomId = '';
+  if(typeof s.innerEventDay !== 'number') s.innerEventDay = 0;
+  if(typeof s.innerEventChar !== 'string') s.innerEventChar = '';
   return s;
 }
 function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(M)); }catch(e){} }
@@ -259,6 +290,12 @@ function newGame(name){
     lessonStreak: 0,
     lessonDoneDay: 0,
     quizDoneDay: 0,
+    inner: {pressure:20, loneliness:25},
+    metToday: {shiori:false, ibara:false},
+    dateDoneDay: 0,
+    lastRandomId: '',
+    innerEventDay: 0,
+    innerEventChar: '',
     loop: (M.loops||0) + 1,
     finished: false
   };
@@ -305,6 +342,9 @@ function applyEffects(effects, tired){
     if(v === 0) continue;
     var applied = v;
     if(tired && v > 0 && key !== 'fatigue') applied = Math.floor(v/2);
+    /* 内面パラメータが高いと好感度の伸びが少し鈍る */
+    if(applied > 1 && key === 'affS' && S.inner && S.inner.pressure >= 70) applied -= 1;
+    if(applied > 1 && key === 'affI' && S.inner && S.inner.loneliness >= 70) applied -= 1;
     if(key === 'fatigue'){ S.fatigue = clamp(S.fatigue + v, 0, 100); }
     else if(key === 'coin'){ S.coin = Math.max(0, S.coin + applied); }
     else if(key === 'affS'){ S.aff.shiori = clamp(S.aff.shiori + applied, 0, 100); }
@@ -314,6 +354,9 @@ function applyEffects(effects, tired){
     else { S.stats[key] = Math.max(0, S.stats[key] + applied); }
     chips.push({label:EFFECT_LABELS[key] + (applied>=0?'+':'') + applied, minus:applied<0});
   }
+  if(effects.affS > 0 || effects.affI > 0) sfx('affection');
+  if(effects.coin > 0) sfx('coin');
+  checkAchievements();
   return chips;
 }
 
@@ -337,8 +380,9 @@ function renderCalendar(){
     if(d === S.day) cls += ' today';
     if(EVENT_DAYS[d] || isQuizDay(d)) cls += ' event';
     if(d === TOTAL_DAYS) cls += ' festival';
-    html += '<div class="'+cls+'" title="'+dt.label+(EVENT_DAYS[d]?' '+EVENT_DAYS[d]:(isQuizDay(d)?' 小テスト':''))+'">'
-          + '<span class="cal-d">'+dt.date+'</span>'+dt.month+'月</div>';
+    var w = weatherForDay(d);
+    html += '<div class="'+cls+'" title="'+dt.label+' '+w.label+(EVENT_DAYS[d]?' '+EVENT_DAYS[d]:(isQuizDay(d)?' 小テスト':''))+(isDateDay(d)?' デートの日':'')+'">'
+          + '<span class="cal-d">'+dt.date+'</span>'+dt.month+'月<span class="cal-weather">'+w.mark+'</span></div>';
   }
   $('calendar').innerHTML = html;
 }
@@ -438,6 +482,8 @@ function renderHome(){
       + '　✧　テスト対策 '+(S.studyPoints||0)
       + (nextQuiz ? '　✧　小テストまであと'+(nextQuiz-S.day)+'日' : '');
   }
+  var todayWeather = weatherForDay(S.day);
+  ev.innerHTML += '<span class="weather-note">✧ 今日の天気：'+todayWeather.label+'（'+todayWeather.note+'）</span>';
   renderCalendar();
 
   var rInfo = routeInfo();
@@ -481,6 +527,10 @@ function renderHome(){
   $('aff-ibara-value').textContent = S.aff.ibara + '／100';
   $('bond-value').textContent = S.bond;
   $('bond-fill').style.width = S.bond + '%';
+
+  renderGoalLine();
+  renderInner();
+  renderDateBox();
 
   selectedPlace = null;
   $('place-detail').hidden = true;
@@ -1054,8 +1104,14 @@ function runAffectionEvents(done, budget){
   if(!ev){ runAffectionEvents(done, budget); return; }
   S.affEventsSeen[ev.id] = true;
   M.affEventsSeen[ev.id] = true;
+  markMet(ev.char, 18);
   saveGame(); saveMeta();
-  playDialog(ev.build(), function(){
+  sfx('event');
+  var evLines = ev.build();
+  addMemory('affection', ev.title,
+    (ev.char==='shiori'?'西園寺詩織':'華園棘薔薇')+'との好感度イベント「'+ev.title+'」',
+    linesToText(evLines));
+  playDialog(evLines, function(){
     runAffectionEvents(done, (budget == null ? null : budget - 1));
   }, ev.bg);
 }
@@ -1394,7 +1450,9 @@ function lessonLines(){
        onChoose:function(){
          S.lessonDoneDay = S.day;
          S.lessonStreak = 0;
-         saveGame();
+         M.counters.sleepLessons++;
+         saveGame(); saveMeta();
+         checkAchievements();
        },
        lines:sleepLines}
     ])
@@ -1513,6 +1571,10 @@ function quizResultLines(){
     lines.push(LI('sad','ボクもお菓子を持って応援に行くよ。補習が終わったら、甘いもので癒やされようね。','normal'));
     lines.push(LN('放課後は詩織の補習で終わった。でも、苦手なところはしっかり潰せた。','smile'));
   }
+  if(score > shioriScore){ M.counters.quizWins++; saveMeta(); }
+  addMemory('quiz', '小テスト（'+rankLabel+'）',
+    '小テストで'+score+'点（'+rankLabel+'）。詩織は'+shioriScore+'点だった。',
+    linesToText(lines));
   var chips = applyEffects(effects, false);
   lines.push(sysLine(chips,
     '小テスト結果：'+correct+'／3問正解・'+score+'点（'+rankLabel+'）'
@@ -1536,6 +1598,7 @@ function quizLines(){
         lines:function(){
           var correct = ci === q.answer;
           if(correct) quizRun.correct++;
+          sfx(correct ? 'correct' : 'wrong');
           var out = [LN((correct ? '正解！ ' : '残念、不正解……。')+q.why)];
           if(qi === questions.length - 1){
             out.push(LN('テスト終了。採点が終わり、結果が発表された。','normal','normal'));
@@ -1565,6 +1628,9 @@ function morning(){
   if(S.day === TOTAL_DAYS){ runAffectionEvents(festivalAndEnding, 6); return; }
   var ev = fixedEvent(S.day);
   if(ev){
+    markMet('shiori', 8); markMet('ibara', 8);
+    addMemory('event', EVENT_DAYS[S.day] || '行事',
+      (EVENT_DAYS[S.day]||'行事')+'の日。', linesToText(ev.lines));
     if(ev.consume) { S.pendingAdvance = true; saveGame(); }
     playDialog(ev.lines, function(){
       runAffectionEvents(function(){
@@ -1627,9 +1693,17 @@ function afterMorning(){
     ], function(){ runAffectionEvents(advanceDay, 2); }, 'rest');
     return;
   }
+  var innerEv = innerEventLines();
+  if(innerEv){
+    playDialog(innerEv.lines, function(){
+      runAffectionEvents(goHome, 2);
+    }, innerEv.bg);
+    return;
+  }
   goHome();
 }
 function advanceDay(){
+  updateInnerForDay();
   S.pendingAdvance = false;
   S.day++;
   saveGame();
@@ -1664,8 +1738,13 @@ function chooseAction(id){
     lines.push(LI('kime','おや、{name}！ ボクに会いに来てくれたのかい？ Oh Beautiful!!!! 嬉しいよ。'));
     chips = chips.concat(applyEffects({affI:2}, tired));
   }
+  if(id === 'council' || pres.shiori || shioriEncounter) markMet('shiori', 12);
+  if(id === 'theatre' || id === 'courtyard' || pres.ibara) markMet('ibara', 12);
+  if(id === 'rooftop'){ markMet('shiori', 10); markMet('ibara', 10); }
   var dailyChoice = dailyChoiceFor(id, pres, shioriEncounter);
   if(dailyChoice) lines.push(dailyChoice);
+  var randomEv = maybeRandomEvent(id);
+  if(randomEv) lines.push(randomEv);
   if(tired) lines.push(LN('疲れが溜まっていて、いつもの半分しか身が入らなかった……。休んだ方がよさそうだ。'));
   lines.push(sysLine(chips, '今日の成果'));
   S.pendingAdvance = true;
@@ -1858,7 +1937,11 @@ function showEnding(){
     M.collection[ending.id] = true;
     M.loops = (M.loops||0) + 1;
     M.memoryPoints = (M.memoryPoints||0) + ending.mp;
+    addMemory('ending', ending.title,
+      '創立祭を迎え、「'+ending.title+'」に到達した。',
+      ending.text.replace(/\{name\}/g, S.name));
     saveMeta();
+    checkAchievements();
     clearSave();
   }
   $('ending-img').src = ending.img;
@@ -1900,11 +1983,14 @@ function buyItem(id){
   if(!item || S.coin < item.price) return;
   S.coin -= item.price;
   S.items[id] = (S.items[id]||0) + 1;
+  sfx('coin');
   saveGame();
+  checkAchievements();
   renderShop();
   toast(item.name+'を買った！「状態」から使えるよ');
 }
 function renderStatus(){
+  renderQuestions();
   var dt = dateOfDay(S.day);
   var rows = [
     ['名前', S.name], ['日付', dt.label+'（'+S.day+'日目／創立祭まであと'+(TOTAL_DAYS-S.day)+'日）'],
@@ -1915,6 +2001,8 @@ function renderStatus(){
     ['詩織の好感度', S.aff.shiori+'（'+affStage(S.aff.shiori)+'）'],
     ['棘薔薇の好感度', S.aff.ibara+'（'+affStage(S.aff.ibara)+'）'],
     ['2人の絆', S.bond],
+    ['詩織のプレッシャー', (S.inner?S.inner.pressure:0)+'（'+innerStageLabel('shiori')+'）'],
+    ['棘薔薇のさみしさ', (S.inner?S.inner.loneliness:0)+'（'+innerStageLabel('ibara')+'）'],
     ['テスト対策ポイント', (S.studyPoints||0)+'（授業のノートで貯まる）'],
     ['授業の集中ストリーク', (S.lessonStreak||0)+'日連続'],
     ['次の小テスト', (function(){ var n = QUIZ_DAYS.filter(function(d){ return d >= S.day; })[0];
@@ -1942,6 +2030,7 @@ function renderStatus(){
       + '<div class="route-goal-rec">'+routeRecHtml(S.route)+'</div>'
       + '<p class="route-goal-text">'+rInfo.goalText+'</p>'
       + '<p class="route-goal-ending">'+rInfo.endingHint+'</p>'
+      + goalProgressHtml()
       + '</div>';
   }else{
     goalHtml = '<div class="route-goal">'
@@ -2039,6 +2128,9 @@ function useItem(id, target){
   var lines;
   if(item.type === 'gift'){
     var t = target || item.target;
+    M.counters.gifts++;
+    markMet(t, 15);
+    saveMeta();
     if(item.target === 'either'){
       effects[t === 'shiori' ? 'affS' : 'affI'] =
         item.giftAmounts ? item.giftAmounts[t] : item.giftAmount;
@@ -2102,6 +2194,8 @@ function renderCollection(){
   });
   $('aff-event-list').innerHTML = evHtml;
   $('aff-event-count').textContent = '（'+seenCount+'／'+events.length+' 解放）';
+  renderMemories();
+  renderAchievements();
 }
 
 /* ============ セーブ書き出し／読み込み ============ */
@@ -2119,6 +2213,692 @@ function importSaveText(text){
     return true;
   }catch(e){ return false; }
 }
+
+
+/* ============ v9 追加機能（デート・天気・内面・思い出・質問・目標・音・実績） ============ */
+
+/* --- 天気 --- */
+var WEATHERS = [
+  {id:'sunny', label:'晴れ', mark:'晴', note:'中庭と屋上が気持ちいい'},
+  {id:'cloudy', label:'曇り', mark:'曇', note:'穏やかな一日'},
+  {id:'rain', label:'雨', mark:'雨', note:'中庭は控えめ、図書室が捗る'},
+  {id:'wind', label:'風', mark:'風', note:'放送の声が遠くまで届く'}
+];
+function weatherForDay(day){
+  var r = seededRand(day, 201 + ((S && S.loop) ? S.loop * 13 : 0));
+  if(r < 0.45) return WEATHERS[0];
+  if(r < 0.70) return WEATHERS[1];
+  if(r < 0.90) return WEATHERS[2];
+  return WEATHERS[3];
+}
+
+/* --- 内面パラメータ --- */
+function innerStageLabel(charId){
+  if(!S || !S.inner) return '';
+  var v = charId === 'shiori' ? S.inner.pressure : S.inner.loneliness;
+  if(charId === 'shiori'){
+    return v >= 80 ? '限界が近い' : v >= 60 ? '張り詰めている' : v >= 35 ? '少し疲れている' : '落ち着いている';
+  }
+  return v >= 80 ? 'とても寂しそう' : v >= 60 ? '寂しそう' : v >= 35 ? '少し寂しそう' : '満たされている';
+}
+function markMet(charId, relief){
+  if(!S) return;
+  normalizeState(S);
+  S.metToday[charId] = true;
+  if(charId === 'shiori') S.inner.pressure = clamp(S.inner.pressure - (relief || 10), 0, 100);
+  else S.inner.loneliness = clamp(S.inner.loneliness - (relief || 10), 0, 100);
+}
+function updateInnerForDay(){
+  if(!S) return;
+  normalizeState(S);
+  if(S.metToday.shiori) S.inner.pressure = clamp(S.inner.pressure - 4, 0, 100);
+  else S.inner.pressure = clamp(S.inner.pressure + 7, 0, 100);
+  if(S.metToday.ibara) S.inner.loneliness = clamp(S.inner.loneliness - 4, 0, 100);
+  else S.inner.loneliness = clamp(S.inner.loneliness + 8, 0, 100);
+  S.metToday = {shiori:false, ibara:false};
+}
+function renderInner(){
+  if(!S) return;
+  normalizeState(S);
+  $('inner-shiori-label').textContent = innerStageLabel('shiori') + '（' + S.inner.pressure + '）';
+  $('inner-shiori-fill').style.width = S.inner.pressure + '%';
+  $('inner-ibara-label').textContent = innerStageLabel('ibara') + '（' + S.inner.loneliness + '）';
+  $('inner-ibara-fill').style.width = S.inner.loneliness + '%';
+}
+function innerEventLines(){
+  if(!S || S.day < 3) return null;
+  normalizeState(S);
+  var charId = null;
+  if(S.inner.pressure >= 80) charId = 'shiori';
+  else if(S.inner.loneliness >= 80) charId = 'ibara';
+  if(!charId) return null;
+  if(S.innerEventChar === charId && S.day - S.innerEventDay < 5) return null;
+  S.innerEventDay = S.day;
+  S.innerEventChar = charId;
+  saveGame();
+  sfx('event');
+  if(charId === 'shiori'){
+    addMemory('inner', '張り詰めた詩織', 'プレッシャーが限界に近い詩織を気遣った。', '');
+    return {bg:'council', lines:[
+      LN('朝の廊下。詩織の手元が、ほんの少し震えている。完璧な笑顔の裏で、限界が近づいているようだ。','sad'),
+      LS('sad','……{name}。大丈夫よ、私は平気。西園寺詩織が弱音を吐くわけには……。'),
+      choiceLine('詩織が無理に笑っている。どうする？','sad',null,[
+        {label:'「今日は僕が代わりにやる。詩織は休んで」', effects:{affS:3, fatigue:6},
+         onChoose:function(){ markMet('shiori', 35); saveGame(); },
+         lines:[LS('surprise','……あなたって人は。……ありがとう、{name}。少しだけ、甘えさせてもらうわ。'),
+                LN('詩織は深く息をついて、肩の力を抜いた。','smile')]},
+        {label:'「一緒に紅茶を飲もう」', effects:{affS:2, fatigue:-5},
+         onChoose:function(){ markMet('shiori', 28); saveGame(); },
+         lines:[LS('smile','……そうね。あなたの淹れる紅茶なら、少し落ち着ける気がするわ。')]},
+        {label:'「無理しないでね」と声だけかける', effects:{affS:1},
+         onChoose:function(){ markMet('shiori', 12); saveGame(); },
+         lines:[LS('normal','……ええ、ありがとう。心配してくれる人がいるだけで、少し楽になるのね。')]}
+      ])
+    ]};
+  }
+  addMemory('inner', '寂しそうな棘薔薇', 'さみしさが限界に近い棘薔薇に寄り添った。', '');
+  return {bg:'courtyard', lines:[
+    LN('朝の中庭。棘薔薇がベンチに座って、ぼんやり薔薇を眺めている。いつもの輝きが、少しだけ曇っていた。',null,'sad'),
+    LI('sad','あ、{name}。……ふふ、ボクとしたことが。なんだか今日は、誰かに会いたくてね。'),
+    choiceLine('棘薔薇が寂しそうに笑っている。どうする？',null,'sad',[
+      {label:'隣に座って、しばらく一緒にいる', effects:{affI:3, fatigue:-5},
+       onChoose:function(){ markMet('ibara', 35); saveGame(); },
+       lines:[LI('surprise','……{name}。ありがとう。君が隣にいるだけで、心が温かくなるよ。'),
+              LN('棘薔薇は安心したように目を閉じた。風が薔薇の香りを運んでくる。',null,'normal')]},
+      {label:'「放課後、お菓子を食べに行こう」', effects:{affI:2, coin:-60},
+       onChoose:function(){ markMet('ibara', 28); saveGame(); },
+       lines:[LI('kime','Oh Beautiful!!!! 甘いものと{name}、最高の組み合わせだね！ 約束だよ！')]},
+      {label:'「リボン、結び直そうか」', effects:{affI:2, bond:2},
+       onChoose:function(){ markMet('ibara', 30); saveGame(); },
+       lines:[LI('normal','……お願い。君に結んでもらうと、落ち着くんだ。ありがとう、{name}。')]}
+    ])
+  ]};
+}
+
+/* --- 思い出ログ --- */
+function escapeHtml(t){
+  return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function linesToText(lines){
+  if(!lines) return '';
+  return lines.map(function(l){
+    var who = l.who === 'shiori' ? '西園寺詩織：' : l.who === 'ibara' ? '華園棘薔薇：'
+            : l.who === 'player' ? (S ? S.name : '転入生') + '：' : '';
+    return who + (l.text || '');
+  }).filter(function(t){ return t.trim(); }).join('\n')
+    .replace(/\{name\}/g, S ? S.name : '転入生');
+}
+function addMemory(type, title, summary, body){
+  if(!M) return;
+  normalizeMeta(M);
+  var loop = S ? (S.loop || 1) : (M.loops + 1);
+  var day = S ? S.day : 0;
+  var id = type + '-' + loop + '-' + day + '-' + title;
+  for(var i=0;i<M.memories.length;i++) if(M.memories[i].id === id) return;
+  M.memories.push({id:id, loop:loop, day:day,
+    date: day ? dateOfDay(day).label : '', type:type, title:title,
+    summary:summary || '', body:body || ''});
+  while(M.memories.length > 150) M.memories.shift();
+  saveMeta();
+}
+function renderMemories(){
+  var list = (M && M.memories) ? M.memories.slice().reverse() : [];
+  $('memory-count').textContent = '（' + list.length + '件）';
+  if(!list.length){
+    $('memory-list').innerHTML = '<p class="empty-note">まだ思い出がない。学園生活を進めると、ここに記録されていくよ。</p>';
+    return;
+  }
+  $('memory-list').innerHTML = list.map(function(m){
+    return '<details class="memory-item"><summary>'
+      + '<span class="memory-date">' + escapeHtml(m.loop + '周目 ' + (m.date || '')) + '</span>'
+      + '<span class="memory-title">' + escapeHtml(m.title) + '</span></summary>'
+      + '<p class="memory-summary">' + escapeHtml(m.summary) + '</p>'
+      + (m.body ? '<p class="memory-body">' + escapeHtml(m.body).replace(/\n/g,'<br>') + '</p>' : '')
+      + '</details>';
+  }).join('');
+}
+
+/* --- 実績・称号 --- */
+var ACHIEVEMENTS = [
+  {id:'first_date', title:'初めてのデート', hint:'デートに1回行く',
+   check:function(){ return M.counters.dates >= 1; }},
+  {id:'date_master', title:'デートマスター', hint:'デートに4回行く',
+   check:function(){ return M.counters.dates >= 4; }},
+  {id:'quiz_win', title:'詩織超え', hint:'小テストで詩織の点数を超える',
+   check:function(){ return M.counters.quizWins >= 1; }},
+  {id:'sleep10', title:'居眠りの達人', hint:'授業で居眠りを10回する',
+   check:function(){ return M.counters.sleepLessons >= 10; }},
+  {id:'streak15', title:'真面目な転入生', hint:'授業の集中ストリーク15日',
+   check:function(){ return S && (S.lessonStreak || 0) >= 15; }},
+  {id:'aff_all', title:'心の扉を開く者', hint:'好感度イベントを全6本見る',
+   check:function(){ return Object.keys(M.affEventsSeen || {}).length >= 6; }},
+  {id:'gift10', title:'贈り物の達人', hint:'プレゼントを10回渡す',
+   check:function(){ return M.counters.gifts >= 10; }},
+  {id:'true_ending', title:'2人と一緒に、明日へ', hint:'真エンディングに到達する',
+   check:function(){ return !!M.collection.both; }},
+  {id:'ending4', title:'物語の収集家', hint:'エンディングを4種解放する',
+   check:function(){ return Object.keys(M.collection || {}).length >= 4; }},
+  {id:'rich', title:'薔薇コイン長者', hint:'薔薇コインを2000枚持つ',
+   check:function(){ return S && S.coin >= 2000; }},
+  {id:'popular', title:'学園の人気者', hint:'人気を150以上にする',
+   check:function(){ return S && S.stats.popularity >= 150; }},
+  {id:'scholar150', title:'努力の天才', hint:'知識を180以上にする',
+   check:function(){ return S && S.stats.knowledge >= 180; }},
+  {id:'bond70', title:'ライバルの架け橋', hint:'2人の絆を70以上にする',
+   check:function(){ return S && S.bond >= 70; }},
+  {id:'random10', title:'学園の日常通', hint:'ランダムイベントを10回経験する',
+   check:function(){ return M.counters.randomEvents >= 10; }},
+  {id:'question_all', title:'2人の理解者', hint:'質問コーナーの質問を全12問聞く',
+   check:function(){ return Object.keys(M.questionsSeen || {}).length >= 12; }},
+  {id:'best_friends', title:'親友の証', hint:'詩織と棘薔薇、両方の好感度を75以上にする',
+   check:function(){ return S && S.aff.shiori >= 75 && S.aff.ibara >= 75; }}
+];
+var checkingAchievements = false;
+function checkAchievements(){
+  if(!M || checkingAchievements) return;
+  normalizeMeta(M);
+  checkingAchievements = true;
+  var newly = [];
+  ACHIEVEMENTS.forEach(function(a){
+    if(M.achievements[a.id]) return;
+    var ok = false;
+    try{ ok = !!a.check(); }catch(e){ ok = false; }
+    if(ok){ M.achievements[a.id] = true; newly.push(a); }
+  });
+  checkingAchievements = false;
+  if(newly.length){
+    saveMeta();
+    sfx('achievement');
+    toast('☆ 実績解放：「' + newly[0].title + '」' + (newly.length > 1 ? ' ほか' + (newly.length - 1) + '件' : ''));
+  }
+}
+function renderAchievements(){
+  var unlocked = 0;
+  var html = ACHIEVEMENTS.map(function(a){
+    var got = !!(M && M.achievements && M.achievements[a.id]);
+    if(got) unlocked++;
+    return '<div class="collection-item aff-event-item' + (got ? '' : ' locked') + '">'
+      + '<img class="aff-event-icon" src="images/icons/ending.webp" alt="実績">'
+      + '<div><div class="collection-badge">' + (got ? '☆ 解放済み' : '？？？ 未解放') + '</div>'
+      + '<div class="collection-name">' + (got ? escapeHtml(a.title) : '？？？？？') + '</div>'
+      + '<div class="collection-hint">条件：' + escapeHtml(a.hint) + '</div></div></div>';
+  }).join('');
+  $('achievement-list').innerHTML = html;
+  $('achievement-count').textContent = '（' + unlocked + '／' + ACHIEVEMENTS.length + ' 解放）';
+}
+
+/* --- 目標表示 --- */
+function goalItems(){
+  if(!S || !S.route) return [];
+  if(S.route === 'both') return [
+    {label:'詩織の好感度', current:S.aff.shiori, target:90},
+    {label:'棘薔薇の好感度', current:S.aff.ibara, target:90},
+    {label:'2人の絆', current:S.bond, target:70}];
+  if(S.route === 'council') return [
+    {label:'知識（学界の権威者）', current:S.stats.knowledge, target:240},
+    {label:'思考（学界の権威者）', current:S.stats.thinking, target:190},
+    {label:'詩織の好感度（寄り添い）', current:S.aff.shiori, target:90}];
+  return [
+    {label:'人気（学園のアイドル）', current:S.stats.popularity, target:250},
+    {label:'棘薔薇の好感度（寄り添い）', current:S.aff.ibara, target:90}];
+}
+function goalProgressHtml(){
+  var items = goalItems();
+  if(!items.length) return '';
+  var title = S.route === 'both' ? '真エンディング「2人と一緒に、明日へ」まで'
+            : S.route === 'council' ? '目標の結末まで' : '目標の結末まで';
+  return '<div class="goal-progress"><div class="goal-progress-title">✧ ' + title + '</div>'
+    + items.map(function(g){
+        var left = Math.max(0, g.target - g.current);
+        return '<div class="goal-row"><span>' + escapeHtml(g.label) + '</span>'
+          + '<span>' + g.current + '／' + g.target + '　'
+          + (left > 0 ? '<b>あと' + left + '</b>' : '<b class="goal-done">☆達成</b>')
+          + '</span></div>';
+      }).join('')
+    + '</div>';
+}
+function renderGoalLine(){
+  var el = $('home-goal');
+  var items = goalItems();
+  if(!items.length){ el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  var head = S.route === 'both' ? '真エンディングまで：' : '目標まで：';
+  el.innerHTML = '✧ ' + head + items.map(function(g){
+    var left = Math.max(0, g.target - g.current);
+    return escapeHtml(g.label.replace(/（.*?）/,'')) + (left > 0 ? 'あと' + left : '☆達成');
+  }).join(' ／ ');
+}
+
+/* --- 休日デート --- */
+var DATE_DAYS = [6, 13, 20, 27, 34, 41];
+function isDateDay(day){ return DATE_DAYS.indexOf(day) >= 0; }
+function renderDateBox(){
+  var box = $('date-box');
+  if(!S || !isDateDay(S.day)){ box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  if(S.dateDoneDay === S.day){
+    box.innerHTML = '<div class="date-box-title">✧ 今日はデートの日（済み）</div>'
+      + '<p class="date-box-text">今日の放課後は、もう予定が終わった。あとはゆっくり過ごそう。</p>';
+    return;
+  }
+  box.innerHTML = '<div class="date-box-title">✧ 今日はデートの日 ✧</div>'
+    + '<p class="date-box-text">放課後、詩織か棘薔薇を誘って出かけられるよ（今日の行動の代わりになる）。'
+    + '誘わずに休むこともできる。</p>'
+    + '<button id="btn-date" class="btn btn-crimson btn-big">デートに誘う ▸</button>';
+  $('btn-date').addEventListener('click', startDate);
+}
+function dateSweetLine(charId){
+  var aff = S.aff[charId];
+  if(charId === 'shiori'){
+    if(aff >= 75) return LS('smile','{name}と2人で出かけるなんて……。ふふ、今日は完璧な予定表を忘れて、あなたとの時間を楽しむわ。');
+    if(aff >= 45) return LS('smile','誘ってくれてありがとう、{name}。あなたとの時間は、私の息抜きなの。');
+    if(aff >= 20) return LS('normal','デート……ですか。まあ、あなたの誘いなら、付き合ってあげるわ。');
+    return LS('surprise','え、私を誘うの？ ……仕方ないわね。少しだけ付き合ってあげる。');
+  }
+  if(aff >= 75) return LI('kime','Oh Beautiful!!!! {name}とデートだなんて、最高の一日になる予感しかしないよ！');
+  if(aff >= 45) return LI('normal','誘ってくれて嬉しいよ、{name}。今日はボクを独占していいからね。');
+  if(aff >= 20) return LI('normal','デートのお誘いかい？ ふふ、いいよ。{name}と出かけるの、楽しみだな。');
+  return LI('surprise','ボクを誘ってくれるのかい？ Oh Beautiful!!!! 喜んで付き合うよ、{name}。');
+}
+function dateDestinations(charId){
+  function dest(label, bg, effects, introLines, replyLabel, replyLine){
+    var affKey = charId === 'shiori' ? 'affS' : 'affI';
+    var e1 = {}; e1[affKey] = 2;
+    var e2 = {}; e2[affKey] = 1;
+    return {label:label, effects:effects,
+      onChoose:function(){
+        S.dateDoneDay = S.day;
+        S.pendingAdvance = true;
+        M.counters.dates++;
+        markMet(charId, 25);
+        addMemory('date', (charId==='shiori'?'詩織':'棘薔薇') + 'とデート',
+          (charId==='shiori'?'西園寺詩織':'華園棘薔薇') + 'と「' + label + '」へ出かけた。',
+          linesToText(introLines));
+        saveGame(); saveMeta();
+        checkAchievements();
+      },
+      lines:function(){
+        var lines = introLines.slice();
+        if(lines[0]) lines[0].bg = bg;
+        lines.push(choiceLine('どう声をかける？',
+          charId === 'shiori' ? 'smile' : null,
+          charId === 'ibara' ? 'kime' : null, [
+          {label:'「' + replyLabel + '」', effects:e1, lines:[replyLine]},
+          {label:'「今日は誘ってよかった」', effects:e2, lines:[
+            charId === 'shiori'
+              ? LS('smile','ふふ、私もよ、{name}。また誘ってちょうだいね。')
+              : LI('kime','Oh Beautiful!!!! ボクもだよ、{name}。また誘ってね。')]}
+        ]));
+        lines.push(LN('夕焼けの帰り道。今日の思い出が、胸の中で静かに輝いている。',
+          charId === 'shiori' ? 'smile' : null,
+          charId === 'ibara' ? 'normal' : null));
+        return lines;
+      }};
+  }
+  if(charId === 'shiori') return [
+    dest('本屋で一緒に本を選ぶ（コイン-80）', 'library',
+      {knowledge:6, thinking:4, affS:6, coin:-80, fatigue:6},
+      [LN('駅前の大きな本屋。詩織は新刊コーナーで目を輝かせている。','smile'),
+       LS('smile','この本、ずっと読みたかったの。{name}はどんな本が好き？ 教えてちょうだい。')],
+      '詩織の好きな本、僕も読んでみたい',
+      LS('surprise','……本当？ じゃあ、貸してあげる。感想を聞かせてね、{name}。')),
+    dest('カフェで紅茶とケーキ（コイン-120）', 'courtyard',
+      {affS:8, bond:2, coin:-120, fatigue:-10},
+      [LN('薔薇の香るカフェ。詩織が紅茶の温度を確かめて、満足そうに頷いた。','smile'),
+       LS('smile','ここの紅茶は完璧ね。……{name}と飲むから、余計に美味しいのかしら。')],
+      '詩織と飲む紅茶は特別だよ',
+      LS('surprise','……っ。そういうこと、さらっと言うのね。……ありがとう、{name}。')),
+    dest('美術館で名画を巡る（コイン-100）', 'library',
+      {art:6, thinking:2, affS:7, coin:-100, fatigue:4},
+      [LN('静かな美術館。詩織は一枚の絵の前で、長く立ち止まっていた。','normal'),
+       LS('normal','この絵の構図、完璧なのにどこか寂しいの。……あなたはどう感じる、{name}？')],
+      '寂しさも含めて、美しいと思う',
+      LS('smile','……ふふ、あなたらしい答えね。私も、そう思うわ。'))
+  ];
+  return [
+    dest('スイーツ店で甘いもの巡り（コイン-100）', 'courtyard',
+      {affI:8, coin:-100, fatigue:-8},
+      [LN('人気のスイーツ店。棘薔薇はショーケースの前で子供みたいに目を輝かせている。',null,'kime'),
+       LI('kime','見て、{name}！ 季節限定の薔薇パフェだよ。半分こしよう！')],
+      '棘薔薇の笑顔が一番甘いよ',
+      LI('surprise','……{name}。Oh Beautiful!!!! 君の言葉の方が、ずっと甘いよ。')),
+    dest('劇場で舞台を観る（コイン-150）', 'theatre',
+      {art:7, popularity:4, affI:7, coin:-150, fatigue:6},
+      [LN('本物の劇場。幕が上がると、棘薔薇は身を乗り出して舞台を見つめた。',null,'serious'),
+       LI('serious','あの役者の間……すごい。ボクも、あんな演技がしたい。{name}、見ていてね。')],
+      '棘薔薇の舞台も負けてないよ',
+      LI('kime','Oh Beautiful!!!! {name}にそう言われると、自信が湧いてくるよ！')),
+    dest('商店街をぶらぶら歩く（コイン-80）', 'baito',
+      {popularity:6, affI:7, coin:-80, fatigue:4},
+      [LN('賑やかな商店街。棘薔薇は屋台や雑貨屋を次々に覗いて回っている。',null,'normal'),
+       LI('normal','{name}、あの店の薔薇の髪飾り、ボクに似合うと思う？ 正直に言ってね。')],
+      '絶対に似合う。プレゼントするよ',
+      LI('surprise','え、本当に？ ……ありがとう、{name}。大切にするよ。'))
+  ];
+}
+function startDate(){
+  if(dialogOpen || !S || S.finished) return;
+  if(S.dateDoneDay === S.day) return;
+  sfx('event');
+  var w = weatherForDay(S.day);
+  var lines = [
+    LN('放課後。今日は' + w.label + '。誰を誘って出かけようか。','normal','normal'),
+    choiceLine('誰をデートに誘う？（今日の行動の代わりになるよ）','normal','normal',[
+      {label:'西園寺詩織を誘う', icon:'route_shiori', lines:function(){
+        return [dateSweetLine('shiori'),
+          choiceLine('詩織とどこへ行く？','smile',null, dateDestinations('shiori'))];
+      }},
+      {label:'華園棘薔薇を誘う', icon:'route_ibara', lines:function(){
+        return [dateSweetLine('ibara'),
+          choiceLine('棘薔薇とどこへ行く？',null,'kime', dateDestinations('ibara'))];
+      }},
+      {label:'今日は誘わず、ゆっくり休む', icon:'rest', effects:{fatigue:-40},
+       onChoose:function(){
+         S.dateDoneDay = S.day;
+         S.pendingAdvance = true;
+         saveGame();
+       },
+       lines:[LN('今日は寮でゆっくり休んだ。明日の自分に、少しだけ余裕をプレゼント。')]}
+    ])
+  ];
+  playDialog(lines, function(){ runAffectionEvents(advanceDay, 2); }, 'courtyard');
+}
+
+/* --- ランダムイベント --- */
+var RANDOM_EVENTS = [
+  {id:'umbrella', title:'相合傘', cond:function(a,w){ return w === 'rain'; },
+   build:function(){ return {summary:'雨の帰り道、相合傘をした。', line:choiceLine(
+     '帰り道、急な雨。傘を忘れた詩織と棘薔薇が、軒下で困っている。どうする？','sad','sad',[
+     {label:'3人で相合傘をして帰る', effects:{affS:2, affI:2, bond:3}, lines:[
+       LS('surprise','3人で一つの傘なんて……。でも、なんだか温かいわね。','normal'),
+       LI('normal','ふふ、肩が濡れるのも悪くないね、{name}。','smile')]},
+     {label:'傘を貸して、自分は走って帰る', effects:{affS:2, affI:2, fatigue:6}, lines:[
+       LS('surprise','{name}……！ 風邪を引かないでちょうだいね。','surprise'),
+       LI('surprise','Oh Beautiful!!!! 君は本当に優しいね。','surprise')]}
+   ])}; }},
+  {id:'ribbon_wind', title:'風に飛ぶリボン', cond:function(a,w){ return w === 'wind'; },
+   build:function(){ return {summary:'風で飛んだ棘薔薇のリボンを追いかけた。', line:choiceLine(
+     '強い風が吹いて、棘薔薇の黒リボンが緩んで飛びそうになった！',null,'surprise',[
+     {label:'咄嗟にリボンを掴む', effects:{affI:3, popularity:2}, lines:[
+       LI('surprise','助かったよ、{name}！ 大切なリボンなんだ。本当にありがとう。')]},
+     {label:'結び直してあげる', effects:{affI:3, bond:2}, lines:[
+       LI('normal','……君に結んでもらうと、落ち着くんだ。ありがとう、{name}。')]}
+   ])}; }},
+  {id:'shop_new', title:'購買部の新商品', cond:function(a){ return a === 'baito' || a === 'courtyard'; },
+   build:function(){ return {summary:'購買部の新商品を試食した。', line:choiceLine(
+     '購買部で新商品の薔薇ジャムパンの試食を配っていた。どうする？',null,'normal',[
+     {label:'棘薔薇の分も買っていく', effects:{affI:2, coin:-50, fatigue:-5}, lines:[
+       LI('kime','Oh Beautiful!!!! 新商品だ！ {name}、君はボクの好みをよくわかってるね。')]},
+     {label:'自分で味わって感想を伝える', effects:{popularity:3, fatigue:-5}, lines:[
+       LN('甘酸っぱい薔薇ジャムが絶品だった。感想を伝えると、店員さんが嬉しそうに笑った。')]}
+   ])}; }},
+  {id:'lost_item', title:'落とし物', cond:function(){ return true; },
+   build:function(){ return {summary:'落とし物を届けて感謝された。', line:choiceLine(
+     '廊下に可愛いハンカチが落ちている。どうする？','normal',null,[
+     {label:'生徒会室に届ける', effects:{affS:2, popularity:3}, lines:[
+       LS('smile','落とし物の管理まで完璧ね、{name}。持ち主も喜ぶわ。')]},
+     {label:'持ち主を探して回る', effects:{popularity:4, fatigue:4}, lines:[
+       LN('後輩の女の子が「ありがとうございます！」と深く頭を下げた。いいことをした気分だ。')]}
+   ])}; }},
+  {id:'cat', title:'中庭の猫', cond:function(a){ return a === 'courtyard' || a === 'rooftop'; },
+   build:function(){ return {summary:'中庭で猫と戯れた。', line:choiceLine(
+     '薔薇の茂みから、白い猫がひょっこり顔を出した。',null,'normal',[
+     {label:'そっと手を伸ばして撫でる', effects:{fatigue:-10, affI:1}, lines:[
+       LI('normal','ふふ、猫にも好かれるんだね、{name}。ボクも撫でたいな。'),
+       LN('猫は喉を鳴らして、しばらく離れなかった。')]},
+     {label:'棘薔薇を呼んで一緒に見る', effects:{affI:2, bond:1}, lines:[
+       LI('kime','Oh Beautiful!!!! 白い猫と薔薇、絵になるね。{name}、呼んでくれてありがとう。')]}
+   ])}; }},
+  {id:'evening_shower', title:'夕立', cond:function(a,w){ return w === 'rain' || w === 'cloudy'; },
+   build:function(){ return {summary:'夕立を雨宿りして眺めた。', line:choiceLine(
+     '突然の夕立。校舎の軒下で雨宿りをすることになった。','normal','normal',[
+     {label:'雨音を聞きながら、ぼんやりする', effects:{fatigue:-12, thinking:2}, lines:[
+       LN('雨の匂いと、遠くの雷。たまには何もしない時間も悪くない。')]},
+     {label:'雨が上がるまで勉強する', effects:{knowledge:4, fatigue:3}, lines:[
+       LS('smile','雨宿りの時間まで勉強なんて、見直したわ、{name}。')]}
+   ])}; }},
+  {id:'broadcast_call', title:'放送の呼び出し', cond:function(a){ return a === 'broadcast' || a === 'council'; },
+   build:function(){ return {summary:'校内放送で名前を呼ばれた。', line:choiceLine(
+     '校内放送で「転入生の{name}さん、放送室まで」と呼ばれた。','surprise','surprise',[
+     {label:'急いで放送室へ行く', effects:{popularity:4, fatigue:3}, lines:[
+       LN('創立祭の宣伝原稿の相談だった。頼りにされているらしい。')]},
+     {label:'詩織と棘薔薇に相談してから行く', effects:{bond:3, popularity:2}, lines:[
+       LS('normal','放送の原稿なら、私が添削してあげる。','normal'),
+       LI('normal','ボクは声の出し方を教えるよ。3人で作ろう、{name}。','smile')]}
+   ])}; }},
+  {id:'bookmark', title:'古い栞', cond:function(a){ return a === 'library'; },
+   build:function(){ return {summary:'図書室で古い栞を見つけた。', line:choiceLine(
+     '借りた本の間から、薔薇の押し花の栞が出てきた。','normal',null,[
+     {label:'詩織に見せる', effects:{affS:2, knowledge:2}, lines:[
+       LS('surprise','まあ、素敵な栞。昔の生徒の忘れ物かしら。……大切に保管しましょう。')]},
+     {label:'そっと本に戻しておく', effects:{thinking:3}, lines:[
+       LN('誰かの思い出は、そのまま本の中に。少しだけ、物語の続きを想像した。')]}
+   ])}; }},
+  {id:'prop', title:'舞台の小道具', cond:function(a){ return a === 'theatre'; },
+   build:function(){ return {summary:'演劇部の小道具作りを手伝った。', line:choiceLine(
+     '演劇部の小道具の薔薇が壊れてしまった。棘薔薇が困っている。',null,'sad',[
+     {label:'一緒に修理する', effects:{affI:2, art:3}, lines:[
+       LI('kime','Oh Beautiful!!!! 直ったよ、{name}！ 君の手先の器用さ、舞台でも活きるね。')]},
+     {label:'もっと綺麗に作り直す提案をする', effects:{art:4, popularity:2}, lines:[
+       LI('surprise','作り直す……？ ふふ、いいね。ボクの舞台は、常に最高を目指すんだ。')]}
+   ])}; }},
+  {id:'document', title:'書類の山', cond:function(a){ return a === 'council'; },
+   build:function(){ return {summary:'生徒会の書類の山を片付けた。', line:choiceLine(
+     '生徒会室の書類が山積みになっている。詩織は会議で不在だ。','normal',null,[
+     {label:'勝手に分類して片付けておく', effects:{affS:3, thinking:3, fatigue:5}, lines:[
+       LS('surprise','……書類が全部片付いてる。{name}、あなたがやってくれたのね。ありがとう。')]},
+     {label:'詩織の帰りを待って一緒にやる', effects:{affS:2, knowledge:2}, lines:[
+       LS('smile','待っていてくれたのね。一緒にやれば、半分の時間で終わるわ。')]}
+   ])}; }},
+  {id:'sunset', title:'屋上の夕日', cond:function(a){ return a === 'rooftop'; },
+   build:function(){ return {summary:'屋上で夕日を眺めた。', line:choiceLine(
+     '屋上から見る夕日が、学園全体を薔薇色に染めている。','smile','normal',[
+     {label:'3人で静かに眺める', effects:{bond:4, fatigue:-8}, lines:[
+       LS('smile','……綺麗ね。こんな時間、大切にしたいわ。','normal'),
+       LI('normal','Oh Beautiful!!!! 今日の夕日は、君たちと見るから特別だね。','smile')]},
+     {label:'写真に撮って2人に送る', effects:{popularity:3, bond:2}, lines:[
+       LN('夕日の写真は、2人のスマホの待ち受けになったらしい。','smile','kime')]}
+   ])}; }},
+  {id:'herb_tea', title:'保健室のハーブティー', cond:function(a){ return a === 'rest'; },
+   build:function(){ return {summary:'保健室でハーブティーをご馳走になった。', line:choiceLine(
+     '保健室の前を通ると、甘いハーブの香りがした。',null,null,[
+     {label:'一杯ご馳走になる', effects:{fatigue:-15}, lines:[
+       LN('温かいハーブティーで、心までほぐれていく。先生の優しさが染みた。')]},
+     {label:'詩織と棘薔薇の分ももらう', effects:{affS:1, affI:1, bond:2, fatigue:-8}, lines:[
+       LS('smile','あら、ハーブティー？ ……ありがとう、{name}。気が利くわね。','normal'),
+       LI('normal','ボクの分まで！ Oh Beautiful!!!! 君は本当に優しいね。','smile')]}
+   ])}; }},
+  {id:'found_coin', title:'薔薇コイン発見', cond:function(){ return true; },
+   build:function(){ return {summary:'道端で薔薇コインを見つけた。', line:choiceLine(
+     '道端でキラリと光るものを見つけた。薔薇コインだ。',null,null,[
+     {label:'落とし物として届ける', effects:{popularity:3, coin:30}, lines:[
+       LN('届け出たら、持ち主が見つからず謝礼として一部をもらった。正直者は報われる。')]},
+     {label:'購買部の募金箱に入れる', effects:{popularity:4}, lines:[
+       LN('創立祭の募金箱にコインを入れた。誰かの笑顔につながりますように。')]}
+   ])}; }},
+  {id:'poster_peel', title:'剥がれたポスター', cond:function(a){ return a === 'broadcast' || a === 'baito'; },
+   build:function(){ return {summary:'剥がれかけたポスターを直した。', line:choiceLine(
+     '創立祭のポスターが剥がれかけている。',null,'normal',[
+     {label:'きれいに貼り直す', effects:{popularity:3, art:2}, lines:[
+       LI('normal','ふふ、貼り直してくれたんだね。ポスターも喜んでいるよ、{name}。')]},
+     {label:'もっと目立つ場所に貼り替える', effects:{popularity:5, fatigue:3}, lines:[
+       LN('正門の横に貼り替えたら、登校する生徒みんなの目に留まるようになった。')]}
+   ])}; }}
+];
+function maybeRandomEvent(actionId){
+  if(!S || S.day <= 1) return null;
+  if(seededRand(S.day, 301) >= 0.38) return null;
+  var w = weatherForDay(S.day).id;
+  var pool = RANDOM_EVENTS.filter(function(ev){ return ev.cond(actionId, w); });
+  if(!pool.length) return null;
+  var idx = Math.floor(seededRand(S.day, 307) * pool.length) % pool.length;
+  var ev = pool[idx];
+  if(ev.id === S.lastRandomId && pool.length > 1) ev = pool[(idx + 1) % pool.length];
+  var built = ev.build();
+  var line = built.line;
+  sfx('event');
+  line.choice.forEach(function(opt){
+    var orig = opt.onChoose;
+    opt.onChoose = function(){
+      if(orig) orig();
+      S.lastRandomId = ev.id;
+      M.counters.randomEvents++;
+      addMemory('random', ev.title, built.summary, '');
+      saveGame(); saveMeta();
+      checkAchievements();
+    };
+  });
+  return line;
+}
+
+/* --- 質問コーナー --- */
+var QUESTIONS = {
+  shiori: [
+    {id:'q_shiori_1', threshold:0, q:'好きなものは？',
+     lines:function(){ return [LS('normal','紅茶と、整った書類と、薔薇の香り。……あと、努力する人の姿かしら。あなたのことも、悪くないと思っているわよ。')]; }},
+    {id:'q_shiori_2', threshold:20, q:'得意なことは？',
+     lines:function(){ return [LS('smile','分析と計画よ。人の癖や変化を見抜くのも得意。……あなたの好みも、もう把握済みよ、{name}。')]; }},
+    {id:'q_shiori_3', threshold:20, q:'苦手なものは？',
+     lines:function(){ return [LS('sad','……予定外の出来事かしら。完璧な計画が崩れると、少し動揺してしまうの。でも最近は、あなたのおかげで柔らかくなった気がするわ。')]; }},
+    {id:'q_shiori_4', threshold:45, q:'棘薔薇のことはどう思ってる？',
+     lines:function(){ return [LS('angry','あの自由人は本当に……！ でも、実力は認めているわ。私のライバルは、あの子しかいないもの。……内緒よ、{name}。')]; }},
+    {id:'q_shiori_5', threshold:45, q:'将来の夢は？',
+     lines:function(){ return [LS('normal','西園寺家の名に恥じない人間になること。……でも最近は、自分のために生きたいとも思うの。あなたと話すと、そんな気持ちになるわ。')]; }},
+    {id:'q_shiori_6', threshold:75, q:'秘密を教えて',
+     lines:function(){ return [LS('sad','……メモの端に薔薇の絵を描くのが、私の秘密の楽しみ。知っているのは、あなただけよ、{name}。だから、ずっと隣にいてちょうだいね。')]; }}
+  ],
+  ibara: [
+    {id:'q_ibara_1', threshold:0, q:'好きなものは？',
+     lines:function(){ return [LI('kime','甘いものと、舞台の照明と、美しいもの全部！ もちろん、{name}のことも大好きだよ。')]; }},
+    {id:'q_ibara_2', threshold:20, q:'得意なことは？',
+     lines:function(){ return [LI('normal','演技と、人を笑顔にすることかな。あと、美しいものを見分ける目。{name}の輝きも、最初から見えていたよ。')]; }},
+    {id:'q_ibara_3', threshold:20, q:'苦手なものは？',
+     lines:function(){ return [LI('sad','リボンを結ぶことと、書類仕事。……あと、寂しい夜かな。だから、君がいてくれると嬉しいんだ。')]; }},
+    {id:'q_ibara_4', threshold:45, q:'詩織のことはどう思ってる？',
+     lines:function(){ return [LI('serious','詩織はボクのライバルで、理解者だよ。あの完璧さの裏の努力を、ボクは知っている。……でも、これは内緒だよ、{name}。')]; }},
+    {id:'q_ibara_5', threshold:45, q:'将来の夢は？',
+     lines:function(){ return [LI('kime','世界中の舞台に立つこと！ そして、母さんに「見ててね」って言える役者になることだよ。{name}は特等席で見ていてね。')]; }},
+    {id:'q_ibara_6', threshold:75, q:'秘密を教えて',
+     lines:function(){ return [LI('serious','……本当はね、見た目ばかり褒められるのが少し寂しかったんだ。でも、{name}は本当のボクを見てくれた。だから、君は特別なんだよ。')]; }}
+  ]
+};
+function renderQuestions(){
+  var el = $('question-list');
+  if(!el) return;
+  if(!S){ el.innerHTML = '<p class="empty-note">ゲームを始めると質問できるよ。</p>'; return; }
+  var html = '';
+  [['shiori','西園寺詩織'],['ibara','華園棘薔薇']].forEach(function(c){
+    html += '<div class="question-group"><div class="question-group-title">'
+      + '<img class="icon icon-row" src="images/icons/affection.webp" alt="好感度">'
+      + c[1] + 'への質問（好感度 ' + S.aff[c[0]] + '）</div>';
+    QUESTIONS[c[0]].forEach(function(q){
+      var unlocked = S.aff[c[0]] >= q.threshold;
+      var seen = !!(M.questionsSeen && M.questionsSeen[q.id]);
+      html += '<button class="btn btn-ghost question-btn" data-question="' + q.id + '"'
+        + (unlocked ? '' : ' disabled') + '>'
+        + (unlocked ? escapeHtml(q.q) + (seen ? ' <span class="question-seen">☆聞いた</span>' : '')
+                    : '？？？（好感度' + q.threshold + 'で解放）')
+        + '</button>';
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+  el.querySelectorAll('[data-question]').forEach(function(b){
+    b.addEventListener('click', function(){ askQuestion(b.getAttribute('data-question')); });
+  });
+}
+function askQuestion(id){
+  if(dialogOpen || !S) return;
+  var found = null, charId = null;
+  Object.keys(QUESTIONS).forEach(function(c){
+    QUESTIONS[c].forEach(function(q){ if(q.id === id){ found = q; charId = c; } });
+  });
+  if(!found || S.aff[charId] < found.threshold) return;
+  M.questionsSeen[found.id] = true;
+  saveMeta();
+  markMet(charId, 6);
+  saveGame();
+  checkAchievements();
+  var lines = [LP(found.q,
+    charId === 'shiori' ? 'normal' : null,
+    charId === 'ibara' ? 'normal' : null)].concat(found.lines());
+  playDialog(lines, function(){
+    runAffectionEvents(function(){ renderStatus(); showScreen('status'); }, 2);
+  }, charId === 'shiori' ? 'council' : 'theatre');
+}
+
+/* --- 効果音とBGM（WebAudio合成） --- */
+var audioCtx = null;
+var bgmTimer = null;
+var bgmStep = 0;
+function ensureAudio(){
+  if(!M || !M.soundOn) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  if(!audioCtx){
+    try{ audioCtx = new AC(); }catch(e){ return; }
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  startBgm();
+}
+function tone(freq, delay, dur, type, vol){
+  if(!audioCtx || !M.soundOn) return;
+  var t = audioCtx.currentTime + (delay || 0);
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol || 0.08, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+function sfx(name){
+  if(!audioCtx || !M || !M.soundOn) return;
+  if(name === 'button'){ tone(880, 0, 0.08, 'sine', 0.04); }
+  else if(name === 'affection'){ tone(1046.5, 0, 0.18, 'sine', 0.07); tone(1318.5, 0.09, 0.22, 'sine', 0.07); }
+  else if(name === 'coin'){ tone(1568, 0, 0.10, 'square', 0.03); tone(2093, 0.07, 0.16, 'square', 0.03); }
+  else if(name === 'correct'){ tone(784, 0, 0.14, 'sine', 0.08); tone(1046.5, 0.11, 0.22, 'sine', 0.08); }
+  else if(name === 'wrong'){ tone(311, 0, 0.22, 'sine', 0.07); tone(233, 0.14, 0.28, 'sine', 0.07); }
+  else if(name === 'event'){ tone(659.25, 0, 0.2, 'triangle', 0.08); tone(880, 0.13, 0.2, 'triangle', 0.08); tone(1174.7, 0.26, 0.32, 'triangle', 0.08); }
+  else if(name === 'achievement'){ [523.25,659.25,784,1046.5].forEach(function(f,i){ tone(f, i*0.11, 0.3, 'triangle', 0.09); }); }
+}
+var BGM_MELODY = [523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,
+                  523.25,587.33,659.25,880,783.99,659.25,587.33,523.25];
+var BGM_BASS = [261.63,220,174.61,196];
+function startBgm(){
+  if(!audioCtx || bgmTimer || !M.soundOn) return;
+  bgmTimer = setInterval(function(){
+    if(!M.soundOn) return;
+    var f = BGM_MELODY[bgmStep % BGM_MELODY.length];
+    tone(f, 0, 0.55, 'triangle', 0.035);
+    if(bgmStep % 4 === 0){
+      tone(BGM_BASS[Math.floor(bgmStep / 4) % BGM_BASS.length], 0, 1.6, 'sine', 0.045);
+    }
+    bgmStep++;
+  }, 520);
+}
+function stopBgm(){
+  if(bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
+}
+function updateSoundButton(){
+  var b = $('btn-sound');
+  if(!b) return;
+  var on = !M || M.soundOn;
+  b.textContent = on ? '音 ON' : '音 OFF';
+  b.classList.toggle('muted', !on);
+}
+function toggleSound(){
+  M.soundOn = !M.soundOn;
+  saveMeta();
+  updateSoundButton();
+  if(M.soundOn){ ensureAudio(); sfx('button'); }
+  else stopBgm();
+}
+
 
 /* ============ 画面遷移・初期化 ============ */
 function showNameScreen(){
@@ -2138,6 +2918,13 @@ function continueGame(){
 }
 function init(){
   renderTitle();
+  updateSoundButton();
+  $('btn-sound').addEventListener('click', toggleSound);
+  document.addEventListener('click', function(e){
+    ensureAudio();
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if(b && b.id !== 'btn-sound') sfx('button');
+  });
   $('btn-newgame').addEventListener('click', showNameScreen);
   $('btn-continue').addEventListener('click', continueGame);
   $('btn-name-back').addEventListener('click', function(){ renderTitle(); showScreen('title'); });
@@ -2223,6 +3010,22 @@ if(/[?&]debug=1/.test(location.search)){
     quizDays:QUIZ_DAYS.slice(),
     quizQuestions:function(day){ return quizQuestionsForDay(day).map(function(q){ return {q:q.q, answer:q.choices[q.answer]}; }); },
     quizPoolSize:QUIZ_POOL.length,
-    endings:ENDINGS.map(function(e){ return e.id; })
+    endings:ENDINGS.map(function(e){ return e.id; }),
+    weatherForDay:function(day){ return weatherForDay(day).id; },
+    isDateDay:isDateDay,
+    dateDays:DATE_DAYS.slice(),
+    startDate:startDate,
+    achievements:ACHIEVEMENTS.map(function(a){ return a.id; }),
+    checkAchievements:checkAchievements,
+    questions:function(){ return {shiori:QUESTIONS.shiori.length, ibara:QUESTIONS.ibara.length}; },
+    randomEvents:RANDOM_EVENTS.map(function(e){ return e.id; }),
+    goalItems:goalItems,
+    renderCollection:renderCollection,
+    renderStatus:renderStatus,
+    goHome:goHome,
+    morning:morning,
+    afterMorning:afterMorning,
+    askQuestion:askQuestion,
+    addMemory:addMemory
   };
 }
