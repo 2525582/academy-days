@@ -679,3 +679,18 @@ button:active{transform:scale(.98)}
 .bg-broadcast{background-image:linear-gradient(rgba(255,248,244,.10),rgba(255,248,244,.34)),url(images/bg/broadcast.webp)}
 .bg-rooftop{background-image:linear-gradient(rgba(255,248,244,.06),rgba(255,248,244,.30)),url(images/bg/rooftop.webp)}
 .bg-rest{background-image:linear-gradient(rgba(255,248,244,.10),rgba(255,248,244,.34)),url(images/bg/infirmary.webp)}
+
+/* 好感度イベント一覧・会話の選択肢（v5） */
+.aff-event-item{align-items:center}
+.aff-event-item .aff-event-icon{
+  width:58px;height:58px;object-fit:contain;flex:none;background:transparent;
+  filter:drop-shadow(0 2px 4px rgba(61,35,41,.25));
+}
+.aff-event-item.locked .aff-event-icon{filter:grayscale(1) brightness(.85)}
+.dialog-choice{
+  border-radius:2px;text-align:left;line-height:1.45;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+}
+.dialog-choice:hover,.dialog-choice:focus-visible{
+  background:linear-gradient(160deg,#fff6f1,#fdeef0);border-color:var(--crimson);
+}

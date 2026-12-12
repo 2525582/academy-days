@@ -134,20 +134,43 @@ var dialogOnDone = null;
 var dialogOpen = false;
 var collectionReturnTo = 'title';
 
-function defaultMeta(){ return {collection:{}, loops:0, memoryPoints:0}; }
+function defaultMeta(){ return {collection:{}, loops:0, memoryPoints:0, affEventsSeen:{}}; }
+function normalizeMeta(m){
+  if(!m || typeof m !== 'object') return defaultMeta();
+  if(!m.collection) m.collection = {};
+  if(!m.affEventsSeen) m.affEventsSeen = {};
+  if(typeof m.loops !== 'number') m.loops = 0;
+  if(typeof m.memoryPoints !== 'number') m.memoryPoints = 0;
+  return m;
+}
 function loadMeta(){
   try{
     var raw = localStorage.getItem(META_KEY);
-    if(raw){ var m = JSON.parse(raw); if(m && m.collection) return m; }
+    if(raw){ var m = JSON.parse(raw); if(m && m.collection) return normalizeMeta(m); }
   }catch(e){}
   return defaultMeta();
+}
+/* 旧セーブ互換：新フィールドはデフォルト値で補完する */
+function normalizeState(s){
+  if(!s || typeof s !== 'object') return s;
+  if(!s.stats) s.stats = {knowledge:10, thinking:10, art:10, popularity:5};
+  if(!s.aff) s.aff = {shiori:0, ibara:0};
+  if(typeof s.aff.shiori !== 'number') s.aff.shiori = 0;
+  if(typeof s.aff.ibara !== 'number') s.aff.ibara = 0;
+  if(!s.items) s.items = {};
+  if(typeof s.bond !== 'number') s.bond = 0;
+  if(typeof s.fatigue !== 'number') s.fatigue = 0;
+  if(typeof s.coin !== 'number') s.coin = 0;
+  if(!s.affEventsSeen) s.affEventsSeen = {};
+  if(!Array.isArray(s.affEventQueue)) s.affEventQueue = [];
+  return s;
 }
 function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(M)); }catch(e){} }
 function saveGame(){ if(S){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} } }
 function loadGame(){
   try{
     var raw = localStorage.getItem(SAVE_KEY);
-    if(raw){ var s = JSON.parse(raw); if(s && s.day) return s; }
+    if(raw){ var s = JSON.parse(raw); if(s && s.day) return normalizeState(s); }
   }catch(e){}
   return null;
 }
@@ -173,6 +196,8 @@ function newGame(name){
     bond: 0,
     items: {},
     route: null,
+    affEventsSeen: {},
+    affEventQueue: [],
     loop: (M.loops||0) + 1,
     finished: false
   };
@@ -767,17 +792,376 @@ var ACTION_DIALOGUES = {
   ]
 };
 
+/* ============ 好感度イベント（ギャルゲー要素） ============
+   データ駆動：新キャラを足すときは AFFECTION_EVENTS に
+   キャラIDをキーにして同じ形のイベント配列を追加するだけでよい。
+   好感度は S.aff[キャラID]、効果キーは affS / affI（新キャラは EFFECT_LABELS と
+   applyEffects にキーを足す）。段階の閾値は affStage() と同じ 20 / 45 / 75。 */
+var AFFECTION_STAGES = [
+  {id:'acquaintance', label:'顔なじみ', threshold:20},
+  {id:'friend',       label:'友人',     threshold:45},
+  {id:'best',         label:'親友',     threshold:75}
+];
+function choiceLine(text, sExpr, iExpr, options){
+  return {who:'narr', s:sExpr||null, i:iExpr||null, text:text, choice:options};
+}
+var AFFECTION_EVENTS = {
+  shiori: [
+    {id:'shiori_acquaintance', stage:'acquaintance', title:'紅茶の温度', bg:'council',
+     build:function(){ return [
+      (function(){ var l = LN('放課後の生徒会室。詩織が紅茶を淹れてくれた。湯気の向こうで、彼女が少しだけ得意げに微笑む。','normal');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LS('smile','{name}、あなたの紅茶は少し熱めが好みだったわね。砂糖は一つ。……どう？ 私の観察眼、侮れないでしょう。'),
+      LP('覚えててくれたんだ','surprise'),
+      LS('normal','当然よ。生徒会長として、周りの好みを把握するのは基本。……でも、あなたの好みだけは、メモしなくても覚えてしまったの。不思議ね。'),
+      choiceLine('詩織が少し照れたように目を逸らした。どう返す？','sad',null,[
+        {label:'「覚えてもらえて、嬉しいよ」', effects:{affS:3}, lines:[
+          LS('surprise','……っ。そういう率直なところ、反則よ。……でも、悪くないわ。ありがとう、{name}。'),
+          LN('詩織の頬がほんのり染まった。紅茶の温度より、少しだけ温かい放課後だった。','smile')]},
+        {label:'「詩織の淹れる紅茶は完璧だね」', effects:{affS:2, thinking:2}, lines:[
+          LS('smile','ふふ、当然よ。茶葉の量も蒸らし時間も完璧。……でも、褒められるのはやっぱり嬉しいものね。')]},
+        {label:'「熱くても平気だけどね」', effects:{affS:1}, lines:[
+          LS('angry','もう、そういうことじゃないの。……まあ、あなたらしいわね。次はもっと熱くしてあげる。'),
+          LN('怒った顔のまま、詩織は自分のカップにも砂糖を一つ入れた。','normal')]}
+      ]),
+      LS('smile','ねえ、{name}。これからも生徒会室に来てちょうだい。あなたの席、空けておくから。')
+    ];}},
+    {id:'shiori_friend', stage:'friend', title:'完璧じゃない放課後', bg:'library',
+     build:function(){ return [
+      (function(){ var l = LN('図書室の閉館間際。詩織の完璧な時間割メモに、今日も予定がびっしり書き込まれている。けれど、その端に小さな落書きがあった。','normal');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LP('これ、薔薇の絵？ 詩織が描いたの？','surprise'),
+      LS('surprise','……見たのね。誰にも見せたことがないのに。会議の合間に、つい。西園寺の人間が落書きなんて、笑うでしょう？'),
+      LS('sad','完璧でいなければ、誰も私を見てくれない気がして。努力をやめたら、私には何も残らない。……そんな弱音、初めて口にしたわ。'),
+      choiceLine('詩織がメモを閉じようとしている。どう声をかける？','sad',null,[
+        {label:'「努力してる詩織を、僕は見てるよ」', effects:{affS:3, bond:2}, lines:[
+          LS('surprise','……{name}。そういう言葉、ずるいわ。……ありがとう。あなたの前では、少しだけ完璧じゃなくてもいいのかもしれない。'),
+          LN('詩織はメモの薔薇の絵に、小さく「{name}」と書き添えた。','smile')]},
+        {label:'「落書き、上手だね」', effects:{affS:2, art:2}, lines:[
+          LS('smile','ふふ、そう？ 実は絵も得意なの。……あなたに褒められると、なんだか誇らしいわ。')]},
+        {label:'「たまにはサボろうよ」', effects:{affS:1, fatigue:-10}, lines:[
+          LS('angry','サボるなんて……。でも、あなたと一緒なら、五分だけ。五分だけよ？'),
+          LN('結局、二人で閉館まで図書室の窓から夕日を眺めた。','smile')]}
+      ]),
+      LS('smile','ねえ、{name}。私の弱いところ、あなたにだけは見せてもいいと思えたの。これって、友達ってことかしら。')
+    ];}},
+    {id:'shiori_best', stage:'best', title:'深紅のリボン', bg:'courtyard',
+     build:function(){ return [
+      (function(){ var l = LN('中庭の薔薇園。風に吹かれて、詩織の胸の深紅のリボンがほどけかけていた。','surprise');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LS('surprise','あら、リボンが……。直さなきゃ。……{name}、見ないで。身だしなみが乱れたところなんて、恥ずかしいわ。'),
+      LP('詩織でも、そういうことあるんだね','surprise'),
+      LS('sad','……あなたの前だと、つい気が緩むの。完璧な西園寺詩織でいなくても、あなたは離れていかない。そう思えるから。'),
+      choiceLine('詩織がリボンに手をかけたまま、こちらを見ている。どうする？','sad',null,[
+        {label:'「任せて、結び直すよ」', effects:{affS:3, bond:3}, lines:[
+          LN('そっとリボンを結び直す。指先が触れるたび、詩織の耳が赤くなっていく。','surprise'),
+          LS('smile','……ありがとう。あなたに結んでもらったリボン、なんだか特別ね。今日一日、解けないでほしいわ。')]},
+        {label:'「緩んだ詩織も可愛いよ」', effects:{affS:2, popularity:2}, lines:[
+          LS('surprise','か、可愛い……！？ {name}、あなた棘薔薇に毒されてるわよ。……でも、ありがとう。少しだけ、嬉しい。')]},
+        {label:'「棘薔薇に頼めば？」', effects:{affS:1, bond:3}, lines:[
+          LS('angry','あの自由人に頼むくらいなら、自分で直すわ！ ……でも、あなたが結んでくれるなら、話は別よ？'),
+          LN('結局、詩織は素直に背中を向けてくれた。','smile')]}
+      ]),
+      LS('smile','ねえ、{name}。創立祭が終わっても、私の隣にいてくれる？ ……約束よ。')
+    ];}}
+  ],
+  ibara: [
+    {id:'ibara_acquaintance', stage:'acquaintance', title:'褒め言葉の効き目', bg:'theatre',
+     build:function(){ return [
+      (function(){ var l = LN('演劇部の稽古終わり。棘薔薇が汗を拭いながら、こちらをちらちら見ている。',null,'normal');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LI('normal','ねえ、{name}。今日のボクの演技、どうだった？ ……正直に、ね。いつもの「すごい」じゃなくて、具体的に。'),
+      LP('最後の沈黙の間が、息を呑むほどだった','surprise','surprise'),
+      LI('surprise','……！ わかってくれたんだ。あの間はね、何十回も稽古してやっと掴んだんだよ。'),
+      choiceLine('棘薔薇が嬉しそうに身を乗り出してきた。どう返す？',null,'kime',[
+        {label:'「努力してる棘薔薇、格好いいよ」', effects:{affI:3}, lines:[
+          LI('kime','Oh Beautiful!!!! {name}、君は最高だ！ ボクの努力を見てくれる人がいる。それだけで、もっと輝ける気がするよ！'),
+          LN('棘薔薇の笑顔は、舞台の照明より眩しかった。',null,'kime')]},
+        {label:'「次も特等席で見せてね」', effects:{affI:2, art:2}, lines:[
+          LI('normal','もちろんさ。君の席は最前列の真ん中に決まっているよ、{name}。')]},
+        {label:'「まあまあだったかな」', effects:{affI:1}, lines:[
+          LI('sad','まあまあ……？ ふふ、手厳しいね。でも、そういう正直なところ、嫌いじゃないよ。次は文句なしにしてみせる。')]}
+      ]),
+      LI('normal','ねえ、{name}。また稽古を見に来てね。君の感想が、ボクの栄養なんだ。')
+    ];}},
+    {id:'ibara_friend', stage:'friend', title:'黒リボンの結び目', bg:'courtyard',
+     build:function(){ return [
+      (function(){ var l = LN('中庭のベンチ。棘薔薇の後頭部の黒リボンが、また緩んでいた。彼は気づいていないふりをしている。',null,'sad');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LI('sad','……{name}、お願いがあるんだ。リボン、結び直してくれないかな。ボクはどうしても下手でね。'),
+      LI('serious','このリボンは、母さんの形見なんだ。母さんは女の子が欲しくて、ボクを女の子みたいに育てた。髪を伸ばして、リボンを結んで。……でもね、ボクはこの姿が好きなんだ。母さんとの約束みたいで。'),
+      choiceLine('棘薔薇が静かに背中を向けて座った。どう声をかける？',null,'sad',[
+        {label:'「きれいに結ぶね。大切なものだもんね」', effects:{affI:3, bond:2}, lines:[
+          LN('丁寧にリボンを結び直す。棘薔薇は目を閉じて、安心したように息をついた。',null,'normal'),
+          LI('normal','……ありがとう、{name}。君に結んでもらうと、母さんに結んでもらった頃を思い出すよ。なんだか、落ち着くんだ。')]},
+        {label:'「棘薔薇らしい、素敵なリボンだね」', effects:{affI:2, art:2}, lines:[
+          LI('surprise','……ふふ、ありがとう。そう言ってくれる人は、君が初めてかもしれない。')]},
+        {label:'「結ぶ練習、付き合うよ」', effects:{affI:1, thinking:2}, lines:[
+          LI('normal','練習かあ。……うん、君と一緒なら頑張れる気がする。でも、たまには結んでね？')]}
+      ]),
+      LI('normal','ねえ、{name}。ボクの弱いところを見せられるのは、君と詩織くらいだよ。これって、友達ってことだよね。')
+    ];}},
+    {id:'ibara_best', stage:'best', title:'甘いものと本音', bg:'courtyard',
+     build:function(){ return [
+      (function(){ var l = LN('放課後の中庭。棘薔薇が購買部のお菓子を二つ持って待っていた。ひとつを、こちらに差し出す。',null,'normal');
+        l.icon='affection'; l.iconAlt='好感度イベント'; return l; })(),
+      LI('normal','はい、{name}の分。ボクの一番好きなお菓子だよ。……ねえ、聞いてくれるかい。'),
+      LI('serious','ボクはね、見た目ばかり褒められてきたんだ。「美しいね」って。でも、本当のボクを見てくれる人は少なかった。……君は違う。努力も、弱さも、全部見てくれた。'),
+      choiceLine('棘薔薇が真っ直ぐにこちらを見ている。どう返す？',null,'serious',[
+        {label:'「これからも、ずっと見てるよ」', effects:{affI:3, bond:3}, lines:[
+          LI('surprise','……{name}。Oh Beautiful!!!! じゃなくて……ありがとう。本当に、ありがとう。'),
+          LN('棘薔薇は照れたようにお菓子を頬張った。その横顔は、舞台の上よりずっと素直だった。',null,'normal')]},
+        {label:'「お菓子、半分こしよう」', effects:{affI:2, fatigue:-10}, lines:[
+          LI('kime','半分こ！ いいね、{name}。甘いものは分け合うと、もっと甘くなるんだ。')]},
+        {label:'「詩織も見てるよ、棘薔薇のこと」', effects:{affI:1, bond:3}, lines:[
+          LI('normal','……ふふ、そうだね。詩織はボクのライバルで、理解者だ。でも、君はまた別なんだよ、{name}。')]}
+      ]),
+      LI('kime','ねえ、{name}。創立祭の舞台、特等席で見ていてね。ボクの最高の演技を、君に届けるから。')
+    ];}}
+  ]
+};
+function allAffectionEvents(){
+  var list = [];
+  Object.keys(AFFECTION_EVENTS).forEach(function(charId){
+    AFFECTION_EVENTS[charId].forEach(function(ev){
+      list.push({id:ev.id, char:charId, stage:ev.stage, title:ev.title, bg:ev.bg, build:ev.build});
+    });
+  });
+  return list;
+}
+function affectionEventById(id){
+  var found = null;
+  allAffectionEvents().forEach(function(ev){ if(ev.id === id) found = ev; });
+  return found;
+}
+function stageDef(stageId){
+  var found = null;
+  AFFECTION_STAGES.forEach(function(s){ if(s.id === stageId) found = s; });
+  return found;
+}
+/* 段階に到達した未発生イベントをキューに積む */
+function queueAffectionEvents(){
+  if(!S) return;
+  normalizeState(S);
+  allAffectionEvents().forEach(function(ev){
+    var threshold = stageDef(ev.stage).threshold;
+    if((S.aff[ev.char]||0) >= threshold && !S.affEventsSeen[ev.id]
+       && S.affEventQueue.indexOf(ev.id) < 0){
+      S.affEventQueue.push(ev.id);
+    }
+  });
+  saveGame();
+}
+/* キュー内の好感度イベントを順に再生する（budget 件まで。残りは次回へ） */
+function runAffectionEvents(done, budget){
+  done = done || function(){};
+  if(!S){ done(); return; }
+  queueAffectionEvents();
+  if(!S.affEventQueue.length || budget === 0){ done(); return; }
+  var id = S.affEventQueue.shift();
+  var ev = affectionEventById(id);
+  if(!ev){ runAffectionEvents(done, budget); return; }
+  S.affEventsSeen[ev.id] = true;
+  M.affEventsSeen[ev.id] = true;
+  saveGame(); saveMeta();
+  playDialog(ev.build(), function(){
+    runAffectionEvents(done, (budget == null ? null : budget - 1));
+  }, ev.bg);
+}
+
+/* ============ 日常会話の選択肢 ============ */
+var DAILY_CHOICES = {
+  council: [
+    function(){ return choiceLine('書類の山を前に、詩織がこちらを見た。どう声をかける？','normal',null,[
+      {label:'「この予算案、僕も確認するよ」', effects:{affS:3, thinking:2}, lines:[
+        LS('smile','助かるわ、{name}。あなたの目が入ると、計画が一段と緻密になるの。')]},
+      {label:'「詩織、少し休憩しない？」', effects:{affS:2, fatigue:-5}, lines:[
+        LS('surprise','休憩……。そうね、五分だけ。あなたと紅茶を飲む時間なら、悪くないわ。')]},
+      {label:'「棘薔薇の申請書、僕が取りに行く」', effects:{affS:1, bond:2}, lines:[
+        LS('normal','本当に？ あの自由人の相手は骨が折れるわよ。……ありがとう、{name}。')]}
+    ]);},
+    function(){ return choiceLine('詩織がペンを止めて、少しだけ肩を回した。どうする？','sad',null,[
+      {label:'「肩、凝ってない？ 無理しないで」', effects:{affS:3}, lines:[
+        LS('surprise','……心配してくれるのね。ありがとう、{name}。あなたの前では、少しだけ肩の力を抜けるわ。')]},
+      {label:'「この資料、分類しておいたよ」', effects:{affS:2, knowledge:2}, lines:[
+        LS('smile','まあ、完璧な分類ね。さすが{name}、私の右腕にふさわしいわ。')]},
+      {label:'「今日の詩織も完璧だね」', effects:{affS:1}, lines:[
+        LS('smile','当然よ。……でも、あなたに言われると少し照れるわね。')]}
+    ]);}
+  ],
+  libraryShiori: [
+    function(){ return choiceLine('向かいの席の詩織が、こちらのノートを覗き込んだ。どうする？','normal',null,[
+      {label:'「この解法、教えてくれる？」', effects:{affS:3, knowledge:3}, lines:[
+        LS('smile','いいわよ。ほら、ここがポイント。……ふふ、飲み込みが早いじゃない、{name}。')]},
+      {label:'「詩織に勝つために勉強してるんだ」', effects:{affS:2, thinking:2}, lines:[
+        LS('smile','いい意気ね。西園寺詩織は挑んでくる相手を侮らないわ。楽しみにしてる。')]},
+      {label:'「静かで落ち着くね」', effects:{affS:1, fatigue:-5}, lines:[
+        LS('normal','ええ。あなたと並んで勉強する時間、嫌いじゃないわ。')]}
+    ]);}
+  ],
+  librarySolo: [
+    function(){ return choiceLine('難しい問題で手が止まった。どうする？',null,null,[
+      {label:'参考書の別の章から攻める', effects:{knowledge:3}, lines:[
+        LN('視点を変えたら、するすると解けた。知識が身についた気がする。')]},
+      {label:'メモに図を描いて整理する', effects:{thinking:3}, lines:[
+        LN('図に描くと、問題の構造が見えてきた。思考が冴えている。')]},
+      {label:'少し目を閉じて休む', effects:{fatigue:-8}, lines:[
+        LN('短い休息で、頭がすっきりした。無理は禁物だ。')]}
+    ]);}
+  ],
+  theatre: [
+    function(){ return choiceLine('稽古の合間、棘薔薇が汗を拭いながら近づいてきた。どう声をかける？',null,'normal',[
+      {label:'「さっきの台詞、心に響いたよ」', effects:{affI:3, art:2}, lines:[
+        LI('kime','Oh Beautiful!!!! {name}、君の感想はボクの栄養だよ！ もっと輝いてみせる！')]},
+      {label:'「水、持ってきたよ」', effects:{affI:2, fatigue:-5}, lines:[
+        LI('surprise','ありがとう。君の気遣い、いつも温かいね。')]},
+      {label:'「詩織にも見せたい演技だね」', effects:{affI:1, bond:2}, lines:[
+        LI('normal','ふふ、詩織が見たら何て言うかな。……きっと悔しがるよ。それも楽しみだ。')]}
+    ]);},
+    function(){ return choiceLine('棘薔薇のリボンが少し緩んでいる。どうする？',null,'sad',[
+      {label:'「結び直してあげる」', effects:{affI:3}, lines:[
+        LI('surprise','え、いいのかい？ ……ありがとう、{name}。君に結んでもらうと落ち着くんだ。')]},
+      {label:'「リボン、緩んでるよ」', effects:{affI:2}, lines:[
+        LI('sad','ああ、また……。教えてくれてありがとう。自分で直すのは下手でね。')]},
+      {label:'「緩んだ姿も様になってる」', effects:{affI:1, popularity:2}, lines:[
+        LI('kime','ふふ、そうかい？ ボクは何をしてもBeautifulだからね。……でも、直した方がいいかな。')]}
+    ]);}
+  ],
+  courtyard: [
+    function(){ return choiceLine('紅茶の香りの中、棘薔薇がお菓子を差し出してきた。どう返す？',null,'normal',[
+      {label:'「ありがとう。一緒に食べよう」', effects:{affI:3, fatigue:-5}, lines:[
+        LI('kime','Oh Beautiful!!!! 甘いものは分け合うと、もっと甘くなるんだよ、{name}。')]},
+      {label:'「棘薔薇の淹れる紅茶、好きだよ」', effects:{affI:2}, lines:[
+        LI('surprise','……ふふ、嬉しいな。君のためなら、何杯でも淹れるよ。')]},
+      {label:'「詩織も誘えばよかったね」', effects:{affI:1, bond:2}, lines:[
+        LI('normal','詩織は忙しいからね。……でも、たまには3人でお茶も悪くないかも。')]}
+    ]);},
+    function(){ return choiceLine('薔薇園の風が心地いい。棘薔薇が空を見上げている。何を話す？',null,'normal',[
+      {label:'「創立祭の舞台、楽しみにしてる」', effects:{affI:3, art:2}, lines:[
+        LI('kime','任せて、{name}。君のために最高の舞台を作るよ。Oh Beautiful!!!!')]},
+      {label:'「たまには何もしない時間もいいね」', effects:{affI:2, fatigue:-8}, lines:[
+        LI('normal','うん。君といると、不思議と素直になれるんだ。')]},
+      {label:'「詩織のこと、どう思ってる？」', effects:{affI:1, bond:2}, lines:[
+        LI('serious','詩織はね、ボクのライバルで理解者だよ。……内緒だよ、{name}。')]}
+    ]);}
+  ],
+  baito: [
+    function(){ return choiceLine('購買部の棚の前で、お客さんが迷っている。どう対応する？',null,null,[
+      {label:'人気商品をおすすめする', effects:{popularity:3, coin:30}, lines:[
+        LN('おすすめが当たって、売上が伸びた。店長も喜んでいる。')]},
+      {label:'創立祭の宣伝も添える', effects:{popularity:4}, lines:[
+        LN('購買部の宣伝が学園中に広まった。創立祭への期待が高まっている。')]},
+      {label:'丁寧に在庫を確認する', effects:{thinking:2, coin:20}, lines:[
+        LN('正確な対応に、お客さんが笑顔で帰っていった。')]}
+    ]);}
+  ],
+  broadcast: [
+    function(){ return choiceLine('放送の原稿を前に、どう読み上げる？',null,null,[
+      {label:'明るく元気な声で', effects:{popularity:4}, lines:[
+        LN('校舎中に明るい声が響き、生徒たちの笑顔が増えた。')]},
+      {label:'落ち着いた丁寧な声で', effects:{popularity:2, thinking:2}, lines:[
+        LN('聞き取りやすい放送に、先生方からも好評だった。')]},
+      {label:'詩織と棘薔薇の見どころを推す', effects:{popularity:3, bond:2}, lines:[
+        LN('生徒会と演劇部、両方の見どころを伝えた。2人の評判も上がったようだ。')]}
+    ]);}
+  ],
+  rooftop: [
+    function(){ return choiceLine('夕焼けの屋上。2人がこちらを見ている。何を言う？','normal','normal',[
+      {label:'「創立祭、3人で成功させよう」', effects:{bond:4, affS:2, affI:2}, lines:[
+        LS('smile','ええ、約束よ、{name}。','normal'),
+        LI('kime','Oh Beautiful!!!! 最高の創立祭にしようね！','smile')]},
+      {label:'「2人の喧嘩、実は仲良しの証だよね」', effects:{bond:3, affS:1, affI:1}, lines:[
+        LS('angry','な、仲良しなんかじゃ……！','surprise'),
+        LI('surprise','ふふ、{name}には敵わないね。','angry')]},
+      {label:'「ジュース、おかわり買ってくる」', effects:{affS:1, affI:1, fatigue:-5}, lines:[
+        LS('normal','ありがとう。……あなたがいると、屋上の時間が穏やかになるわ。','normal'),
+        LI('normal','ボクは甘いのがいいな、{name}。','smile')]}
+    ]);},
+    function(){ return choiceLine('屋上のフェンス越しに学園が見える。どう声をかける？','normal','normal',[
+      {label:'「この景色、守りたいね」', effects:{bond:4, affS:2}, lines:[
+        LS('smile','ええ。そのために、私は完璧でいたいの。……あなたも一緒にね、{name}。','normal')]},
+      {label:'「棘薔薇の舞台、ここから見たいな」', effects:{bond:3, affI:2}, lines:[
+        LI('kime','ふふ、特等席は最前列だよ、{name}。でも屋上から見る夕日もBeautifulだね。','smile')]},
+      {label:'「たまには3人で昼寝しよう」', effects:{fatigue:-10, bond:2}, lines:[
+        LS('surprise','昼寝……？ まあ、たまにはいいかもしれないわね。','normal'),
+        LI('normal','賛成！ 風が気持ちいいよ。','smile')]}
+    ]);}
+  ],
+  rest: [
+    function(){ return choiceLine('寮の自室。休み方を選ぼう。',null,null,[
+      {label:'ぐっすり眠る', effects:{fatigue:-15}, lines:[
+        LN('深い眠りで、体が芯から回復した。')]},
+      {label:'温かいお茶でほっとする', effects:{fatigue:-8, thinking:2}, lines:[
+        LN('お茶の香りに包まれて、頭の中が整理されていく。')]},
+      {label:'明日の計画を立てる', effects:{thinking:3, fatigue:-3}, lines:[
+        LN('明日の予定をメモした。詩織の時間割メモには及ばないけれど。')]}
+    ]);}
+  ]
+};
+/* 日常選択肢を出すかどうかと、どのプールを使うか */
+function dailyChoiceFor(actionId, pres, shioriEncounter){
+  var inherent = {council:'shiori', theatre:'ibara', courtyard:'ibara', rooftop:'both'};
+  if(actionId === 'library'){
+    if(shioriEncounter) return pick(DAILY_CHOICES.libraryShiori)();
+    if(Math.random() < 0.35) return pick(DAILY_CHOICES.librarySolo)();
+    return null;
+  }
+  if(inherent[actionId] || pres.shiori || pres.ibara){
+    return pick(DAILY_CHOICES[actionId])();
+  }
+  if(Math.random() < 0.45) return pick(DAILY_CHOICES[actionId])();
+  return null;
+}
+/* プレゼントへの一言選択肢 */
+function giftChoiceLine(item, target){
+  if(item.id === 'sweets') return choiceLine('棘薔薇がお菓子を抱えて嬉しそうだ。どう声をかける？',null,'kime',[
+    {label:'「一緒に食べよう」', effects:{affI:2, fatigue:-5}, lines:[
+      LI('kime','Oh Beautiful!!!! 甘いものは分け合うと、もっと甘くなるんだよ、{name}。')]},
+    {label:'「甘いもの、好きだもんね」', effects:{affI:2}, lines:[
+      LI('normal','ふふ、よくわかってるね。君の気遣いが一番の甘さだよ。')]},
+    {label:'「余ってたから」', effects:{affI:1}, lines:[
+      LI('surprise','余ってた、ね。……ふふ、素直じゃないな、{name}。でも嬉しいよ。')]}
+  ]);
+  if(item.id === 'tea') return choiceLine('詩織が紅茶の缶を大切そうに受け取った。どう声をかける？','smile',null,[
+    {label:'「今度、一緒に飲もう」', effects:{affS:2}, lines:[
+      LS('smile','ええ、約束よ。私が淹れてあげる。あなたの好みの温度でね。')]},
+    {label:'「詩織に似合う香りだと思って」', effects:{affS:2, popularity:1}, lines:[
+      LS('surprise','……っ。そういう言葉、棘薔薇に似てきたわね。でも、ありがとう。')]},
+    {label:'「セールだったから」', effects:{affS:1}, lines:[
+      LS('normal','あら、そう。……でも、選んでくれたことが嬉しいのよ、{name}。')]}
+  ]);
+  if(item.id === 'rose' && target === 'shiori') return choiceLine('薔薇の花束を抱えた詩織が、少し照れている。どう声をかける？','smile',null,[
+    {label:'「詩織に一番似合う花だと思って」', effects:{affS:2, bond:1}, lines:[
+      LS('smile','……参ったわ。西園寺詩織を照れさせるなんて、あなたくらいよ。')]},
+    {label:'「創立祭の成功を願って」', effects:{affS:2, thinking:1}, lines:[
+      LS('normal','ありがとう。あなたの応援があれば、完璧な創立祭になるわ。')]},
+    {label:'「棘薔薇にも内緒だよ」', effects:{affS:1, bond:2}, lines:[
+      LS('smile','ふふ、秘密ね。……たまには、そういうのも悪くないわ。')]}
+  ]);
+  if(item.id === 'rose') return choiceLine('薔薇の花束を抱えた棘薔薇が輝いている。どう声をかける？',null,'kime',[
+    {label:'「棘薔薇に一番似合う花だと思って」', effects:{affI:2, bond:1}, lines:[
+      LI('kime','Oh Beautiful!!!! 花もボクも美しい。でも一番は、贈ってくれた君の心だよ。')]},
+    {label:'「舞台の成功を願って」', effects:{affI:2, art:1}, lines:[
+      LI('normal','ありがとう、{name}。君の応援が、ボクの力になるんだ。')]},
+    {label:'「詩織にも内緒だよ」', effects:{affI:1, bond:2}, lines:[
+      LI('surprise','ふふ、秘密だね。詩織が知ったら、また喧嘩になっちゃう。')]}
+  ]);
+  return null;
+}
+
 /* ============ ゲーム進行 ============ */
 function morning(){
   if(S.day > TOTAL_DAYS) S.day = TOTAL_DAYS;
   renderHome();
-  if(S.day === TOTAL_DAYS){ festivalAndEnding(); return; }
+  if(S.day === TOTAL_DAYS){ runAffectionEvents(festivalAndEnding, 6); return; }
   var ev = fixedEvent(S.day);
   if(ev){
     if(ev.consume) { S.pendingAdvance = true; saveGame(); }
     playDialog(ev.lines, function(){
-      if(ev.consume) advanceDay();
-      else afterMorning();
+      runAffectionEvents(function(){
+        if(ev.consume) advanceDay();
+        else afterMorning();
+      }, 2);
     }, ev.bg || 'academy');
   }else{
     afterMorning();
@@ -812,7 +1196,7 @@ function afterMorning(){
   if(!S.route && S.day < TOTAL_DAYS){
     playDialog(routeSelectionLines(), function(){
       saveGame();
-      afterMorning();
+      runAffectionEvents(afterMorning, 2);
     }, 'courtyard');
     return;
   }
@@ -825,7 +1209,7 @@ function afterMorning(){
       LS('angry','{name}！ 顔色が悪いわよ。今日は強制休養。反論は認めないわ。','sad'),
       LI('sad','ボクも賛成だよ。美しい人は、休むことも上手なんだ。今日はゆっくり眠って。','normal'),
       sysLine(applyEffects({fatigue:-70}, false), '2人に心配されながら、一日休んだ。')
-    ], advanceDay, 'rest');
+    ], function(){ runAffectionEvents(advanceDay, 2); }, 'rest');
     return;
   }
   goHome();
@@ -846,11 +1230,14 @@ function chooseAction(id){
   var chips = applyEffects(modifiedEffects(action), tired);
   var pres = presenceAt(id);
   var lines = pick(ACTION_DIALOGUES[id])();
+  var shioriEncounter = false;
   if(id === 'library' && pres.shiori){
     /* 詩織が図書室にいる日は必ず遭遇（ボーナスは下の在席ボーナスで付く） */
     lines = pick(ACTION_DIALOGUES.libraryShiori)();
+    shioriEncounter = true;
   }else if(id === 'library' && Math.random() < 0.3){
     lines = pick(ACTION_DIALOGUES.libraryShiori)();
+    shioriEncounter = true;
     chips = chips.concat(applyEffects({affS:2}, tired));
   }
   /* ミニキャラがいる場所での好感度ボーナス */
@@ -862,11 +1249,13 @@ function chooseAction(id){
     lines.push(LI('kime','おや、{name}！ ボクに会いに来てくれたのかい？ Oh Beautiful!!!! 嬉しいよ。'));
     chips = chips.concat(applyEffects({affI:2}, tired));
   }
+  var dailyChoice = dailyChoiceFor(id, pres, shioriEncounter);
+  if(dailyChoice) lines.push(dailyChoice);
   if(tired) lines.push(LN('疲れが溜まっていて、いつもの半分しか身が入らなかった……。休んだ方がよさそうだ。'));
   lines.push(sysLine(chips, '今日の成果'));
   S.pendingAdvance = true;
   saveGame();
-  playDialog(lines, advanceDay, id);
+  playDialog(lines, function(){ runAffectionEvents(advanceDay, 2); }, id);
 }
 
 /* ============ 固定行事 ============ */
@@ -1176,6 +1565,8 @@ function useItem(id, target){
       effects[t === 'shiori' ? 'affS' : 'affI'] = item.giftAmount;
     }
     lines = giftLines(item, t);
+    var giftChoice = giftChoiceLine(item, t);
+    if(giftChoice) lines.push(giftChoice);
   }else if(id === 'drink'){
     lines = [LN('疲労回復ドリンクを飲んだ。体に力が戻ってくる！')];
   }else if(id === 'reference'){
@@ -1192,7 +1583,9 @@ function useItem(id, target){
   saveGame();
   var itemBg = {sweets:'courtyard', tea:'council', rose:'courtyard', drink:'rest',
                 reference:'library', score:'theatre', poster:'broadcast'}[id] || 'academy';
-  playDialog(lines, function(){ renderStatus(); showScreen('status'); }, itemBg);
+  playDialog(lines, function(){
+    runAffectionEvents(function(){ renderStatus(); showScreen('status'); }, 2);
+  }, itemBg);
 }
 
 /* ============ コレクション ============ */
@@ -1208,6 +1601,25 @@ function renderCollection(){
           + '<div class="collection-hint">条件ヒント：'+e.hint+'</div></div></div>';
   });
   $('collection-list').innerHTML = html;
+
+  var seenMeta = (M && M.affEventsSeen) || {};
+  var seenSave = (S && S.affEventsSeen) || {};
+  var charNames = {shiori:'西園寺詩織', ibara:'華園棘薔薇'};
+  var events = allAffectionEvents();
+  var seenCount = 0;
+  var evHtml = '';
+  events.forEach(function(ev){
+    var seen = !!(seenMeta[ev.id] || seenSave[ev.id]);
+    if(seen) seenCount++;
+    var stage = stageDef(ev.stage);
+    evHtml += '<div class="collection-item aff-event-item'+(seen?'':' locked')+'">'
+          + '<img class="aff-event-icon" src="images/icons/affection.webp" alt="好感度イベント">'
+          + '<div><div class="collection-badge">'+(seen?'☆ 解放済み':'？？？ 未解放')+'</div>'
+          + '<div class="collection-name">'+ev.title+'</div>'
+          + '<div class="collection-hint">'+(charNames[ev.char]||ev.char)+'の好感度が'+stage.threshold+'（'+stage.label+'）に到達すると発生</div></div></div>';
+  });
+  $('aff-event-list').innerHTML = evHtml;
+  $('aff-event-count').textContent = '（'+seenCount+'／'+events.length+' 解放）';
 }
 
 /* ============ セーブ書き出し／読み込み ============ */
@@ -1219,8 +1631,8 @@ function importSaveText(text){
   try{
     var payload = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
     if(!payload || !payload.save || !payload.save.day) return false;
-    S = payload.save;
-    if(payload.meta && payload.meta.collection){ M = payload.meta; saveMeta(); }
+    S = normalizeState(payload.save);
+    if(payload.meta && payload.meta.collection){ M = normalizeMeta(payload.meta); saveMeta(); }
     saveGame();
     return true;
   }catch(e){ return false; }
@@ -1321,6 +1733,10 @@ if(/[?&]debug=1/.test(location.search)){
     selectPlace:selectPlace,
     presenceAt:presenceAt,
     dialogBg:function(){ return dialogBg; },
+    affectionEvents:allAffectionEvents().map(function(e){ return e.id; }),
+    queueAffectionEvents:queueAffectionEvents,
+    runAffectionEvents:function(cb){ runAffectionEvents(cb||function(){}, 6); },
+    dialogText:function(){ return document.getElementById('dialog-text').textContent; },
     endings:ENDINGS.map(function(e){ return e.id; })
   };
 }
