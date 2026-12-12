@@ -5,13 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
 <!-- ===== タイトル画面 ===== -->
 <section id="screen-title" class="screen active">
   <div class="title-bg">
+    <svg class="title-silhouette" viewBox="0 0 720 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="#e9b7bd">
+        <rect x="30" y="150" width="130" height="150"/><polygon points="20,150 95,105 170,150"/>
+        <rect x="560" y="150" width="130" height="150"/><polygon points="550,150 625,105 700,150"/>
+        <rect x="250" y="110" width="220" height="190"/><polygon points="235,110 360,45 485,110"/>
+        <rect x="338" y="18" width="44" height="60"/><polygon points="330,20 360,-8 390,20"/>
+      </g>
+      <g fill="#fff6f1">
+        <rect x="60" y="180" width="18" height="30"/><rect x="95" y="180" width="18" height="30"/><rect x="60" y="228" width="18" height="30"/><rect x="95" y="228" width="18" height="30"/>
+        <rect x="590" y="180" width="18" height="30"/><rect x="625" y="180" width="18" height="30"/><rect x="590" y="228" width="18" height="30"/><rect x="625" y="228" width="18" height="30"/>
+        <rect x="285" y="145" width="22" height="36"/><rect x="325" y="145" width="22" height="36"/><rect x="373" y="145" width="22" height="36"/><rect x="413" y="145" width="22" height="36"/>
+        <rect x="285" y="205" width="22" height="36"/><rect x="413" y="205" width="22" height="36"/>
+      </g>
+      <circle cx="360" cy="205" r="24" fill="#fff6f1"/><circle cx="360" cy="205" r="19" fill="none" stroke="#c98a96" stroke-width="3"/>
+      <path d="M360 192v13l10 7" fill="none" stroke="#a83242" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#d98a97"><circle cx="200" cy="272" r="24"/><circle cx="520" cy="272" r="24"/><circle cx="160" cy="286" r="17"/><circle cx="560" cy="286" r="17"/></g>
+      <g fill="#a83242"><circle cx="190" cy="264" r="5"/><circle cx="212" cy="278" r="5"/><circle cx="510" cy="264" r="5"/><circle cx="532" cy="278" r="5"/></g>
+    </svg>
     <img class="title-char title-char-left" src="images/shiori_normal.webp" alt="西園寺詩織">
     <img class="title-char title-char-right" src="images/ibara_kime.webp" alt="華園棘薔薇">
     <div class="title-veil"></div>
@@ -105,6 +123,15 @@
     </div>
   </div>
 
+  <h2 class="section-title">✧ 学園マップ ✧</h2>
+  <p class="map-note">ピンをタップして行き先を選ぼう。詩織と棘薔薇がいる場所では好感度ボーナス！</p>
+  <div id="academy-map" class="academy-map">
+    <img class="map-img" src="images/map.webp" alt="学園マップ（俯瞰の学園全景）">
+    <div id="map-pins"></div>
+    <div id="map-chars"></div>
+  </div>
+  <div id="place-detail" class="place-detail" hidden></div>
+
   <h2 class="section-title">✧ 今日はどう過ごす？ ✧</h2>
   <div id="action-list" class="action-list"></div>
 
@@ -177,6 +204,7 @@
 
 <!-- ===== 会話ダイアログ ===== -->
 <div id="dialog" class="dialog" hidden>
+  <div id="dialog-bg" class="dialog-bg bg-academy" aria-hidden="true"></div>
   <div class="dialog-stage">
     <img id="dialog-img-left" class="dialog-char dialog-char-left" alt="" hidden>
     <img id="dialog-img-right" class="dialog-char dialog-char-right" alt="" hidden>
@@ -194,6 +222,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=3"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>

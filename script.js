@@ -43,6 +43,38 @@ var ACTIONS = [
    effects:{fatigue:-50}}
 ];
 
+/* 学園マップ上の場所（x,y はマップ内の％座標） */
+var MAP_SPOTS = {
+  council:  {x:50, y:16, label:'生徒会室'},
+  library:  {x:80, y:15, label:'図書室'},
+  theatre:  {x:87, y:42, label:'演劇部'},
+  courtyard:{x:50, y:46, label:'中庭'},
+  baito:    {x:14, y:62, label:'購買部'},
+  broadcast:{x:12, y:30, label:'放送室'},
+  rooftop:  {x:27, y:13.5, label:'屋上'},
+  rest:     {x:36, y:20, label:'保健室'}
+};
+/* 日付シードで決定的に「今日いる場所」を決める */
+function seededRand(day, salt){
+  var x = Math.sin(day * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function pickWeighted(pairs, r){
+  var acc = 0;
+  for(var i=0;i<pairs.length;i++){
+    acc += pairs[i][1];
+    if(r < acc) return pairs[i][0];
+  }
+  return pairs[pairs.length-1][0];
+}
+function charLocations(day){
+  return {
+    shiori: pickWeighted([['council',.35],['library',.35],['rooftop',.10],['baito',.10],['broadcast',.10]], seededRand(day,1)),
+    ibara:  pickWeighted([['theatre',.35],['courtyard',.35],['rooftop',.10],['baito',.10],['broadcast',.10]], seededRand(day,5))
+  };
+}
+var selectedPlace = null;
+
 var ROUTES = {
   council:{name:'生徒会ルート', short:'生徒会'},
   theatre:{name:'演劇部ルート', short:'演劇部'},
@@ -223,6 +255,76 @@ function renderCalendar(){
   }
   $('calendar').innerHTML = html;
 }
+function presenceAt(actionId){
+  var loc = charLocations(S.day);
+  return {shiori: loc.shiori === actionId, ibara: loc.ibara === actionId, loc: loc};
+}
+function renderMap(){
+  var loc = charLocations(S.day);
+  var pins = '';
+  ACTIONS.forEach(function(a){
+    var spot = MAP_SPOTS[a.id];
+    var here = [];
+    if(loc.shiori === a.id) here.push('詩織');
+    if(loc.ibara === a.id) here.push('棘薔薇');
+    pins += '<button class="map-pin'+(selectedPlace===a.id?' selected':'')+'" data-place="'+a.id+'"'
+          + ' style="left:'+spot.x+'%;top:'+spot.y+'%"'
+          + ' aria-label="'+spot.label+(here.length?'（'+here.join('・')+'がいる）':'')+'">'
+          + '<img class="icon map-pin-icon" src="images/icons/'+a.id+'.webp" alt="">'
+          + '<span class="map-pin-label">'+spot.label+'</span></button>';
+  });
+  $('map-pins').innerHTML = pins;
+  $('map-pins').querySelectorAll('[data-place]').forEach(function(pin){
+    pin.addEventListener('click', function(){ selectPlace(pin.getAttribute('data-place')); });
+  });
+  var chars = '';
+  [['shiori','詩織','images/shiori_normal.webp'],['ibara','棘薔薇','images/ibara_normal.webp']].forEach(function(c){
+    var spot = MAP_SPOTS[loc[c[0]]];
+    var same = loc.shiori === loc.ibara;
+    var dx = same ? (c[0]==='shiori' ? -40 : 40) : 34;
+    if(spot.x > 72 && !same) dx = -34;
+    chars += '<div class="mini-char mini-'+c[0]+'" style="left:calc('+spot.x+'% + '+dx+'px);top:calc('+spot.y+'% + '+(spot.y<22?20:-13)+'px)"'
+           + ' title="'+c[1]+'は'+spot.label+'にいる">'
+           + '<span class="mini-bob"><img src="'+c[2]+'" alt="'+c[1]+'"></span>'
+           + '<span class="mini-name">'+c[1]+'</span></div>';
+  });
+  $('map-chars').innerHTML = chars;
+}
+function selectPlace(id){
+  selectedPlace = id;
+  var action = null;
+  ACTIONS.forEach(function(a){ if(a.id === id) action = a; });
+  if(!action) return;
+  var spot = MAP_SPOTS[id];
+  var pres = presenceAt(id);
+  var presHtml = '';
+  if(pres.shiori) presHtml += '<span class="presence-badge shiori">詩織がいる！ 好感度+2ボーナス</span>';
+  if(pres.ibara)  presHtml += '<span class="presence-badge ibara">棘薔薇がいる！ 好感度+2ボーナス</span>';
+  if(!presHtml) presHtml = '<span class="presence-none">今は誰もいないようだ</span>';
+  var cantAfford = action.cost && S.coin < action.cost;
+  var detail = $('place-detail');
+  detail.hidden = false;
+  detail.innerHTML =
+      '<img class="icon place-detail-icon" src="images/icons/'+action.id+'.webp" alt="'+spot.label+'">'
+    + '<div class="place-detail-main">'
+    + '<div class="place-detail-title">'+spot.label
+    +   (action.place !== spot.label ? '<span class="place-detail-sub">（'+action.place+'）</span>' : '')+'</div>'
+    + '<div class="place-detail-who">'+action.who+'</div>'
+    + '<div class="place-detail-effect">'+effectTextFor(action)+(cantAfford?'（コイン不足）':'')+'</div>'
+    + '<div class="place-detail-presence">'+presHtml+'</div>'
+    + '</div>'
+    + '<div class="place-detail-actions">'
+    + '<button id="place-go" class="btn btn-crimson"'+(cantAfford?' disabled':'')+'>ここへ行く ▸</button>'
+    + '<button id="place-close" class="btn btn-ghost btn-back">閉じる</button>'
+    + '</div>';
+  renderMap();
+  $('place-go').addEventListener('click', function(){ chooseAction(id); });
+  $('place-close').addEventListener('click', function(){
+    selectedPlace = null;
+    detail.hidden = true;
+    renderMap();
+  });
+}
 function renderHome(){
   var dt = dateOfDay(S.day);
   $('home-date').textContent = dt.label;
@@ -267,15 +369,24 @@ function renderHome(){
   $('bond-value').textContent = S.bond;
   $('bond-fill').style.width = S.bond + '%';
 
+  selectedPlace = null;
+  $('place-detail').hidden = true;
+  renderMap();
+
   var list = '';
   ACTIONS.forEach(function(a){
     var disabled = (a.cost && S.coin < a.cost) ? ' disabled' : '';
     var costNote = (a.cost && S.coin < a.cost) ? '（コイン不足）' : '';
+    var pres = presenceAt(a.id);
+    var presBadge = '';
+    if(pres.shiori) presBadge += '<span class="presence-badge shiori">詩織がいる</span>';
+    if(pres.ibara)  presBadge += '<span class="presence-badge ibara">棘薔薇がいる</span>';
     list += '<button class="action-card'+(a.wide?' wide':'')+(a.id==='rooftop'?' rooftop':'')
           + '" data-action="'+a.id+'"'+disabled+'>'
           + '<img class="icon icon-action" src="images/icons/'+a.id+'.webp" alt="'+a.place+'">'
           + '<span class="action-main"><span class="action-place">'+a.place+'</span>'
           + '<span class="action-who">'+a.who+costNote+'</span>'
+          + (presBadge ? '<span class="action-presence">'+presBadge+'</span>' : '')
           + '<span class="action-effect">'+effectTextFor(a)+'</span></span></button>';
   });
   $('action-list').innerHTML = list;
@@ -294,12 +405,110 @@ function LP(text,sExpr,iExpr){ return {who:'player', s:sExpr||null, i:iExpr||nul
 function LCG(cg,text){ return {who:'narr', cg:cg, text:text}; }
 function sysLine(chips,text){ return {who:'sys', chips:chips||[], text:text||''}; }
 
+/* ============ 会話背景（場所ごと。後で生成画像に差し替えやすいようデータ管理） ============ */
+function bgSvg(inner){
+  return '<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+inner+'</svg>';
+}
+function bgWindows(x,y,w,h,n){
+  var s='';
+  for(var i=0;i<n;i++){
+    var wx = x + i*(w+14);
+    s += '<rect x="'+wx+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="#ffffff" fill-opacity=".75" stroke="#e8c87a" stroke-width="3"/>'
+       + '<path d="M'+(wx+w/2)+' '+y+'v'+h+'M'+wx+' '+(y+h/2)+'h'+w+'" stroke="#e8c87a" stroke-width="2"/>';
+  }
+  return s;
+}
+function bgBooks(x,y,rows){
+  var colors=['#c94a5e','#e8c87a','#8e354b','#d98a97','#b07d24','#e8a2b8','#a83242'];
+  var s='';
+  for(var r=0;r<rows;r++){
+    var by=y+r*92;
+    s+='<rect x="'+(x-8)+'" y="'+(by+64)+'" width="116" height="8" fill="#b07d24"/>';
+    for(var i=0;i<9;i++){
+      s+='<rect x="'+(x+i*12)+'" y="'+(by+((i*7+r*3)%10))+'" width="9" height="'+(64-((i*7+r*3)%10))+'" fill="'+colors[(i+r*2)%colors.length]+'" fill-opacity=".8"/>';
+    }
+  }
+  return s;
+}
+function bgBunting(y){
+  var colors=['#c94a5e','#e8c87a','#8e354b','#f3c3cd','#ffffff'];
+  var s='<path d="M-10 '+y+'Q180 '+(y+56)+' 370 '+y+'" fill="none" stroke="#b07d24" stroke-width="3"/>';
+  for(var i=0;i<9;i++){
+    var x=8+i*42, sag=Math.sin(i/8*Math.PI)*30;
+    s+='<polygon points="'+x+','+(y+sag)+' '+(x+30)+','+(y+sag+4)+' '+(x+15)+','+(y+sag+36)+'" fill="'+colors[i%colors.length]+'" fill-opacity=".9"/>';
+  }
+  return s;
+}
+function bgRoses(y){
+  var s='';
+  for(var i=0;i<7;i++){
+    var x=18+i*54;
+    s+='<circle cx="'+x+'" cy="'+y+'" r="30" fill="#cfe0bd" fill-opacity=".85"/>'
+      +'<circle cx="'+(x-12)+'" cy="'+(y-10)+'" r="7" fill="#c94a5e"/><circle cx="'+(x+12)+'" cy="'+(y+4)+'" r="6" fill="#e8a2b8"/>'
+      +'<circle cx="'+x+'" cy="'+(y+14)+'" r="5" fill="#a83242"/>';
+  }
+  return s;
+}
+var BG_SCENES = {
+  academy: bgSvg('<rect width="360" height="640" fill="#fff3ec"/>'
+    +'<g fill="#eec3ca"><rect x="70" y="150" width="220" height="330"/><polygon points="55,150 180,70 305,150"/><rect x="158" y="30" width="44" height="70"/><polygon points="150,32 180,2 210,32"/></g>'
+    + bgWindows(105,200,34,52,3).replace(/x="(\d+)"/g,function(m,v){return 'x="'+v+'"';})
+    + '<circle cx="180" cy="320" r="30" fill="#fff6f1"/><path d="M180 302v18l13 9" fill="none" stroke="#a83242" stroke-width="5" stroke-linecap="round"/>'
+    + '<rect x="152" y="400" width="56" height="80" fill="#8e354b" fill-opacity=".8"/>'
+    + bgRoses(520)),
+  council: '',
+  library: '',
+  theatre: '',
+  courtyard: '',
+  broadcast: '',
+  rooftop: '',
+  baito: '',
+  rest: '',
+  exam: bgSvg('<rect width="360" height="640" fill="#f5f1e8"/>'
+    + '<rect x="36" y="56" width="288" height="168" fill="#5d7268" fill-opacity=".9" stroke="#b07d24" stroke-width="6"/>'
+    + '<g stroke="#ffffff" stroke-opacity=".65" stroke-width="4" stroke-linecap="round"><path d="M64 102h150M64 138h210M64 174h120"/></g>'
+    + '<g fill="#e9d3b8">'+[0,1,2].map(function(r){return [0,1,2].map(function(c){
+        var x=36+c*104,y=300+r*104;
+        return '<polygon points="'+x+','+(y+42)+' '+(x+84)+','+(y+42)+' '+(x+96)+','+(y+78)+' '+(x-12)+','+(y+78)+'" fill-opacity=".9"/>';
+      }).join('');}).join('')+'</g>'),
+  popularity: bgSvg('<rect width="360" height="640" fill="#fdf0ec"/>'
+    + bgBunting(30)
+    + '<rect x="42" y="130" width="276" height="300" fill="#e9d3b8" stroke="#b07d24" stroke-width="5"/>'
+    + '<g fill="#ffffff"><rect x="66" y="158" width="96" height="120"/><rect x="186" y="158" width="96" height="120"/><rect x="126" y="300" width="108" height="104"/></g>'
+    + '<g fill="#c94a5e"><circle cx="114" cy="158" r="8"/><circle cx="234" cy="158" r="8"/><circle cx="180" cy="300" r="8"/></g>'
+    + '<g stroke="#d98a97" stroke-width="5" stroke-linecap="round"><path d="M82 196h64M82 224h64M82 252h42M202 196h64M202 224h64M202 252h42M144 340h72M144 368h72"/></g>'
+    + bgRoses(580)),
+  festival: bgSvg('<rect width="360" height="640" fill="#fdf3ec"/>'
+    + bgBunting(16) + bgBunting(96)
+    + '<g fill="#eec3ca"><rect x="92" y="230" width="176" height="240"/><polygon points="80,230 180,160 280,230"/></g>'
+    + '<circle cx="180" cy="320" r="34" fill="#fff6f1"/><path d="M180 300v20l14 10" fill="none" stroke="#a83242" stroke-width="5" stroke-linecap="round"/>'
+    + '<g><polygon points="0,470 92,470 78,420 14,420" fill="#c94a5e"/><rect x="8" y="470" width="76" height="110" fill="#ffffff" stroke="#e0a7b2"/>'
+    + '<polygon points="268,470 360,470 346,420 282,420" fill="#8e354b"/><rect x="276" y="470" width="76" height="110" fill="#ffffff" stroke="#dda3b4"/></g>'
+    + bgRoses(606)),
+  classroom: bgSvg('<rect width="360" height="640" fill="#fdeadd"/>'
+    + bgWindows(22,60,66,190,4)
+    + '<circle cx="292" cy="120" r="40" fill="#f6b26e" fill-opacity=".65"/>'
+    + '<g fill="#e9c6bd">'+[0,1].map(function(r){return [0,1,2].map(function(c){
+        var x=30+c*112,y=380+r*110;
+        return '<polygon points="'+x+','+(y+40)+' '+(x+88)+','+(y+40)+' '+(x+100)+','+(y+76)+' '+(x-12)+','+(y+76)+'" fill-opacity=".9"/>';
+      }).join('');}).join('')+'</g>')
+};
+var dialogBg = 'academy';
+function applyDialogBg(name){
+  if(!BG_SCENES.hasOwnProperty(name)) name = 'academy';
+  dialogBg = name;
+  var el = $('dialog-bg');
+  el.className = 'dialog-bg bg-' + name;
+  el.innerHTML = BG_SCENES[name] || '';
+}
+
 var dialogIndex = 0;
-function playDialog(lines, onDone){
+function playDialog(lines, onDone, bg){
   dialogQueue = lines.slice();
   dialogIndex = 0;
   dialogOnDone = onDone || null;
   dialogOpen = true;
+  if(bg) applyDialogBg(bg);
   $('dialog').hidden = false;
   renderDialogLine();
 }
@@ -313,6 +522,7 @@ function closeDialog(){
 function renderDialogLine(){
   if(dialogIndex >= dialogQueue.length){ closeDialog(); return; }
   var line = dialogQueue[dialogIndex];
+  if(line.bg) applyDialogBg(line.bg);
   var imgL = $('dialog-img-left'), imgR = $('dialog-img-right'), cg = $('dialog-cg');
   var nameEl = $('dialog-name'), textEl = $('dialog-text');
   var choicesEl = $('dialog-choices'), nextBtn = $('dialog-next'), effEl = $('dialog-effects');
@@ -568,7 +778,7 @@ function morning(){
     playDialog(ev.lines, function(){
       if(ev.consume) advanceDay();
       else afterMorning();
-    });
+    }, ev.bg || 'academy');
   }else{
     afterMorning();
   }
@@ -603,7 +813,7 @@ function afterMorning(){
     playDialog(routeSelectionLines(), function(){
       saveGame();
       afterMorning();
-    });
+    }, 'courtyard');
     return;
   }
   S.morningDoneDay = S.day;
@@ -615,7 +825,7 @@ function afterMorning(){
       LS('angry','{name}！ 顔色が悪いわよ。今日は強制休養。反論は認めないわ。','sad'),
       LI('sad','ボクも賛成だよ。美しい人は、休むことも上手なんだ。今日はゆっくり眠って。','normal'),
       sysLine(applyEffects({fatigue:-70}, false), '2人に心配されながら、一日休んだ。')
-    ], advanceDay);
+    ], advanceDay, 'rest');
     return;
   }
   goHome();
@@ -634,21 +844,34 @@ function chooseAction(id){
   if(action.cost && S.coin < action.cost){ toast('薔薇コインが足りない！'); return; }
   var tired = S.fatigue >= 70;
   var chips = applyEffects(modifiedEffects(action), tired);
+  var pres = presenceAt(id);
   var lines = pick(ACTION_DIALOGUES[id])();
-  if(id === 'library' && Math.random() < 0.3){
+  if(id === 'library' && pres.shiori){
+    /* 詩織が図書室にいる日は必ず遭遇（ボーナスは下の在席ボーナスで付く） */
+    lines = pick(ACTION_DIALOGUES.libraryShiori)();
+  }else if(id === 'library' && Math.random() < 0.3){
     lines = pick(ACTION_DIALOGUES.libraryShiori)();
     chips = chips.concat(applyEffects({affS:2}, tired));
+  }
+  /* ミニキャラがいる場所での好感度ボーナス */
+  if(pres.shiori){
+    lines.push(LS('smile','あら、{name}もここに来たのね。……ふふ、偶然かしら？ それとも、私に会いに来てくれたのかしら。'));
+    chips = chips.concat(applyEffects({affS:2}, tired));
+  }
+  if(pres.ibara){
+    lines.push(LI('kime','おや、{name}！ ボクに会いに来てくれたのかい？ Oh Beautiful!!!! 嬉しいよ。'));
+    chips = chips.concat(applyEffects({affI:2}, tired));
   }
   if(tired) lines.push(LN('疲れが溜まっていて、いつもの半分しか身が入らなかった……。休んだ方がよさそうだ。'));
   lines.push(sysLine(chips, '今日の成果'));
   S.pendingAdvance = true;
   saveGame();
-  playDialog(lines, advanceDay);
+  playDialog(lines, advanceDay, id);
 }
 
 /* ============ 固定行事 ============ */
 function fixedEvent(day){
-  if(day === 1) return {consume:false, lines:[
+  if(day === 1) return {consume:false, bg:'academy', lines:[
     LCG('cg_rooftop','4月1日。薔薇の香る名門学園に、転入生の{name}がやって来た。'),
     LN('校門をくぐると、深紅のリボンの令嬢と、金髪に大きな黒リボンの美少年が言い争っていた。','angry','kime'),
     LS('angry','棘薔薇！ 創立祭のメインステージは生徒会が務めるの。演劇部は去年も務めたでしょう！','kime'),
@@ -659,7 +882,7 @@ function fixedEvent(day){
     LN('ライバル2人の火花が散る。創立祭まで45日。毎日どこで誰と過ごすかで、あなたの学園生活は変わっていく。','normal','normal'),
     LN('ステータスと好感度を育てて、試験と人気投票を乗り越え、最高の創立祭を迎えよう。まずは所属ルートを決めることになる。','smile','kime')
   ]};
-  if(day === 7) return {consume:false, lines:[
+  if(day === 7) return {consume:false, bg:'courtyard', lines:[
     LN('放課後。創立祭ポスターの掲示場所を巡って、2人がまた言い争っている。','angry','serious'),
     LS('angry','ポスターは正門の掲示板に整然と貼るべきよ！','serious'),
     LI('serious','いや、薔薇園の入口に大きく貼る方が目立つ。美しさは大胆さから生まれるんだ。','angry'),
@@ -677,7 +900,7 @@ function fixedEvent(day){
     ]}
   ]};
   if(day === 14) return examEvent('中間試験', 186, 120, 70);
-  if(day === 21) return {consume:false, lines:[
+  if(day === 21) return {consume:false, bg:'academy', lines:[
     LN('創立祭まであと24日。学園中が準備で慌ただしくなってきた。','normal','normal'),
     LS('normal','{name}、生徒会の準備を手伝ってくれない？ あなたの分析力が必要なの。','normal'),
     LI('normal','いやいや、演劇部の舞台作りを手伝ってよ。ボクと一緒に美しい舞台を作ろう。','normal'),
@@ -694,7 +917,7 @@ function fixedEvent(day){
   ]};
   if(day === 28) return popularityEvent();
   if(day === 35) return examEvent('期末試験', 420, 280, 160);
-  if(day === 42) return {consume:false, lines:[
+  if(day === 42) return {consume:false, bg:'classroom', lines:[
     LCG('cg_ribbon','創立祭前夜。夕日の教室で、棘薔薇のリボンがほどけていた。'),
     LI('sad','ああ……明日の本番前に、またリボンが緩んでしまった。ボクは本当に結ぶのが下手で……。','normal'),
     LS('normal','まったく。ほら、{name}も手伝って。棘薔薇、じっとしてなさい。','surprise'),
@@ -739,7 +962,7 @@ function examEvent(title, topScore, goodScore, midScore){
   }
   var chips = applyEffects(effects, false);
   lines.push(sysLine(chips, title+'の結果（知識＋思考＝'+score+'）'));
-  return {consume:true, lines:lines};
+  return {consume:true, bg:'exam', lines:lines};
 }
 function popularityEvent(){
   var score = S.stats.popularity + S.stats.art;
@@ -763,7 +986,7 @@ function popularityEvent(){
   }
   var chips = applyEffects(effects, false);
   lines.push(sysLine(chips, '人気投票・中間発表（人気＋芸術＝'+score+'）'));
-  return {consume:false, lines:lines};
+  return {consume:false, bg:'popularity', lines:lines};
 }
 
 /* ============ エンディング ============ */
@@ -817,7 +1040,7 @@ function festivalAndEnding(){
     LS('smile','{name}、45日間ありがとう。今日は最高の一日にしましょう。','normal'),
     LI('kime','Oh Beautiful!!!! さあ、幕が上がるよ、{name}！','smile'),
     LN('転入生の45日間の集大成が、今ここに幕を開ける――。','normal','normal')
-  ], showEnding);
+  ], showEnding, 'festival');
 }
 function showEnding(){
   var ending = determineEnding();
@@ -967,7 +1190,9 @@ function useItem(id, target){
   var chips = applyEffects(effects, false);
   lines.push(sysLine(chips, ''));
   saveGame();
-  playDialog(lines, function(){ renderStatus(); showScreen('status'); });
+  var itemBg = {sweets:'courtyard', tea:'council', rose:'courtyard', drink:'rest',
+                reference:'library', score:'theatre', poster:'broadcast'}[id] || 'academy';
+  playDialog(lines, function(){ renderStatus(); showScreen('status'); }, itemBg);
 }
 
 /* ============ コレクション ============ */
@@ -1092,6 +1317,10 @@ if(/[?&]debug=1/.test(location.search)){
     exportSaveText:exportSaveText,
     importSaveText:importSaveText,
     determineEnding:function(){ return determineEnding().id; },
+    charLocations:charLocations,
+    selectPlace:selectPlace,
+    presenceAt:presenceAt,
+    dialogBg:function(){ return dialogBg; },
     endings:ENDINGS.map(function(e){ return e.id; })
   };
 }
