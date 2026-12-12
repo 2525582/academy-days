@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -88,9 +88,11 @@
       <span id="home-playername" class="player-name">転入生</span>
       <span id="home-loop" class="loop-label"></span>
     </div>
+    <div id="home-route-rec" class="route-rec-line" hidden></div>
     <div id="stat-bars"></div>
     <div class="fatigue-row">
       <span class="stat-label"><img class="icon icon-stat" src="images/icons/fatigue.webp" alt="疲労">疲労</span>
+      <span id="rec-fatigue" class="rec-badge" hidden>☆疲労管理</span>
       <div class="bar bar-fatigue"><div id="fatigue-fill" class="bar-fill"></div></div>
       <span id="fatigue-value" class="stat-value">0</span>
     </div>
@@ -102,6 +104,7 @@
       <img src="images/shiori_normal.webp" alt="西園寺詩織">
       <div class="affection-info">
         <div class="affection-name">西園寺詩織</div>
+        <div class="rec-line"><span id="rec-shiori" class="rec-badge" hidden>☆おすすめ</span></div>
         <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-shiori-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-shiori-fill" class="bar-fill fill-shiori"></div></div>
         <div class="affection-value" id="aff-shiori-value">0</div>
@@ -109,6 +112,7 @@
     </div>
     <div class="bond-box">
       <img class="icon icon-bond" src="images/icons/bond.webp" alt="2人の絆"><div class="bond-label">2人の絆</div>
+      <span id="rec-bond" class="rec-badge" hidden>☆おすすめ</span>
       <div class="bond-value" id="bond-value">0</div>
       <div class="bar bar-bond"><div id="bond-fill" class="bar-fill fill-bond"></div></div>
     </div>
@@ -116,6 +120,7 @@
       <img src="images/ibara_normal.webp" alt="華園棘薔薇">
       <div class="affection-info">
         <div class="affection-name">華園棘薔薇</div>
+        <div class="rec-line"><span id="rec-ibara" class="rec-badge" hidden>☆おすすめ</span></div>
         <div class="affection-stage"><img class="icon icon-aff" src="images/icons/affection.webp" alt="好感度"><span id="aff-ibara-stage">初対面</span></div>
         <div class="bar bar-aff"><div id="aff-ibara-fill" class="bar-fill fill-ibara"></div></div>
         <div class="affection-value" id="aff-ibara-value">0</div>
@@ -225,6 +230,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=7"></script>
+<script src="script.js?v=8"></script>
 </body>
 </html>

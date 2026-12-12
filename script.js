@@ -77,11 +77,48 @@ function charLocations(day){
 var selectedPlace = null;
 
 var ROUTES = {
-  council:{name:'生徒会ルート', short:'生徒会'},
-  theatre:{name:'演劇部ルート', short:'演劇部'},
-  both:{name:'両立ルート（難易度：高）', short:'両立'}
+  council:{name:'生徒会ルート', short:'生徒会',
+    recStats:['knowledge','thinking'], recAff:['shiori'], recBond:false, recFatigue:false,
+    recText:'知識・思考 ＋ 詩織の好感度',
+    goalText:'知識と思考を中心に伸ばし、詩織の好感度を高めていくのがおすすめ。生徒会室や図書室、毎朝の授業を大切にしよう。',
+    endingHint:'目指せる結末のヒント：「学界の権威者」や「寄り添いエンド：詩織と歩く道」。学力と詩織との距離が鍵になる。'},
+  theatre:{name:'演劇部ルート', short:'演劇部',
+    recStats:['art','popularity'], recAff:['ibara'], recBond:false, recFatigue:false,
+    recText:'芸術・人気 ＋ 棘薔薇の好感度',
+    goalText:'芸術と人気を中心に伸ばし、棘薔薇の好感度を高めていくのがおすすめ。演劇部の練習や校内放送で、学園中の視線を集めよう。',
+    endingHint:'目指せる結末のヒント：「隠しエンド：学園のアイドル」や「寄り添いエンド：棘薔薇と自由な旅路」。輝きと棘薔薇との距離が鍵になる。'},
+  both:{name:'両立ルート（難易度：高）', short:'両立',
+    recStats:['knowledge','thinking','art','popularity'], recAff:['shiori','ibara'], recBond:true, recFatigue:true,
+    recText:'知識・思考・芸術・人気をバランスよく ＋ 2人の好感度と絆（疲労管理も大事）',
+    goalText:'知識・思考・芸術・人気をバランスよく伸ばし、2人の好感度と絆をどちらも高めるのがおすすめ。疲労が溜まりやすいので、休む日や回復アイテムで上手に管理しよう。',
+    endingHint:'目指せる結末のヒント：真エンディング「2人と一緒に、明日へ」はこのルートだけの道。2人どちらとも、深く仲良くなることが鍵になる。'}
 };
 function routeName(){ return (S && S.route && ROUTES[S.route]) ? ROUTES[S.route].name : '未所属'; }
+function routeInfo(){ return (S && S.route && ROUTES[S.route]) ? ROUTES[S.route] : null; }
+/* ルートのおすすめ表示（バッジ・アイコン付きテキスト） */
+function recBadgeHtml(text){
+  return '<span class="rec-badge">☆'+(text||'おすすめ')+'</span>';
+}
+function statLabelOf(key){
+  for(var i=0;i<STAT_DEFS.length;i++) if(STAT_DEFS[i].key === key) return STAT_DEFS[i].label;
+  return key;
+}
+function routeRecHtml(routeKey){
+  var r = ROUTES[routeKey];
+  if(!r) return '';
+  var parts = r.recStats.map(function(k){
+    return '<img class="icon icon-rec" src="images/icons/'+k+'.webp" alt="'+statLabelOf(k)+'">'+statLabelOf(k);
+  });
+  var text = 'おすすめステータス：' + parts.join('・');
+  if(routeKey === 'both'){
+    text += 'をバランスよく ＋ <img class="icon icon-rec" src="images/icons/affection.webp" alt="好感度">2人の好感度と'
+          + '<img class="icon icon-rec" src="images/icons/bond.webp" alt="絆">絆（疲労管理も大事）';
+  }else{
+    var who = (r.recAff[0] === 'shiori') ? '詩織' : '棘薔薇';
+    text += ' ＋ <img class="icon icon-rec" src="images/icons/affection.webp" alt="好感度">'+who+'の好感度';
+  }
+  return text;
+}
 /* ルートによる行動効果の補正 */
 function modifiedEffects(action){
   var eff = {};
@@ -403,14 +440,29 @@ function renderHome(){
   }
   renderCalendar();
 
+  var rInfo = routeInfo();
+  var recLine = $('home-route-rec');
+  if(rInfo){
+    recLine.hidden = false;
+    recLine.innerHTML = routeRecHtml(S.route);
+  }else{
+    recLine.hidden = true;
+    recLine.innerHTML = '';
+  }
   var html = '';
   STAT_DEFS.forEach(function(def){
     var v = S.stats[def.key];
-    html += '<div class="stat-row"><span class="stat-label"><img class="icon icon-stat" src="images/icons/'+def.key+'.webp" alt="'+def.label+'">'+def.label+'</span>'
+    var isRec = rInfo && rInfo.recStats.indexOf(def.key) >= 0;
+    html += '<div class="stat-row'+(isRec?' stat-rec':'')+'"><span class="stat-label"><img class="icon icon-stat" src="images/icons/'+def.key+'.webp" alt="'+def.label+'">'+def.label+'</span>'
+          + (isRec ? recBadgeHtml() : '')
           + '<div class="bar"><div class="bar-fill" style="width:'+clamp(v/1.2,0,100)+'%"></div></div>'
           + '<span class="stat-value">'+v+'</span></div>';
   });
   $('stat-bars').innerHTML = html;
+  $('rec-fatigue').hidden = !(rInfo && rInfo.recFatigue);
+  $('rec-shiori').hidden = !(rInfo && rInfo.recAff.indexOf('shiori') >= 0);
+  $('rec-ibara').hidden = !(rInfo && rInfo.recAff.indexOf('ibara') >= 0);
+  $('rec-bond').hidden = !(rInfo && rInfo.recBond);
 
   var ff = $('fatigue-fill');
   ff.style.width = S.fatigue + '%';
@@ -611,10 +663,12 @@ function renderDialogLine(){
     line.choice.forEach(function(opt, idx){
       var b = document.createElement('button');
       b.className = 'btn btn-ghost dialog-choice';
-      if(opt.icon){
-        b.innerHTML = '<img class="icon icon-choice" src="images/icons/'+opt.icon+'.webp" alt="">'
-                    + '<span></span>';
-        b.querySelector('span').textContent = opt.label;
+      if(opt.icon || opt.subHtml){
+        b.innerHTML = (opt.icon ? '<img class="icon icon-choice" src="images/icons/'+opt.icon+'.webp" alt="">' : '')
+                    + '<span class="choice-main"><span class="choice-label"></span>'
+                    + (opt.subHtml ? '<span class="choice-sub">'+opt.subHtml+'</span>' : '')
+                    + '</span>';
+        b.querySelector('.choice-label').textContent = opt.label;
       }else{
         b.textContent = opt.label;
       }
@@ -1537,13 +1591,13 @@ function routeSelectionLines(){
     LI('serious','詩織こそ、{name}の輝きを書類の山に埋もれさせる気かい？','angry'),
     LN('生徒会ルート：生徒会室の効果アップ、詩織と仲良くなりやすい（演劇部は少し下がる）。\n演劇部ルート：演劇部の効果アップ、棘薔薇と仲良くなりやすい（生徒会室は少し下がる）。\n両立ルート：両方に所属。疲労が溜まりやすく難易度は高いが、2人と一緒に明日へ進む道が開ける。','normal','normal'),
     {who:'narr', s:'normal', i:'normal', text:'どこに所属する？', choice:[
-      {label:'生徒会に所属する（詩織ルート）', icon:'route_shiori', route:'council', effects:{affS:3}, lines:[
+      {label:'生徒会に所属する（詩織ルート）', icon:'route_shiori', route:'council', subHtml:routeRecHtml('council'), effects:{affS:3}, lines:[
         LS('smile','ふふ、正しい選択よ、{name}。一緒に完璧な創立祭を作りましょう。','sad'),
         LI('sad','むう、詩織に取られた……。でも、たまには演劇部にも遊びに来てね、{name}。','smile')]},
-      {label:'演劇部に所属する（棘薔薇ルート）', icon:'route_ibara', route:'theatre', effects:{affI:3}, lines:[
+      {label:'演劇部に所属する（棘薔薇ルート）', icon:'route_ibara', route:'theatre', subHtml:routeRecHtml('theatre'), effects:{affI:3}, lines:[
         LI('kime','Oh Beautiful!!!! ようこそ演劇部へ、{name}！ 最高の舞台を作ろうね！','angry'),
         LS('angry','……っ。まあ、あなたの選択を尊重するわ。でも生徒会の仕事も、たまには手伝ってちょうだいね。','kime')]},
-      {label:'両方に所属する（両立ルート／難易度：高）', icon:'route_both', route:'both', effects:{bond:4, affS:2, affI:2}, lines:[
+      {label:'両方に所属する（両立ルート／難易度：高）', icon:'route_both', route:'both', subHtml:routeRecHtml('both'), effects:{bond:4, affS:2, affI:2}, lines:[
         LS('surprise','両方……！？ {name}、本気なの？ 生徒会と演劇部、両立なんて前例がないわよ！','surprise'),
         LI('surprise','Oh……Beautiful？ いや、驚いたよ{name}。詩織とボク、両方とやっていく気かい？','surprise'),
         LS('angry','棘薔薇の稽古は夜までかかるのよ。疲れて倒れても知らないから！','serious'),
@@ -1872,9 +1926,33 @@ function renderStatus(){
     '知識':'knowledge','思考':'thinking','芸術':'art','人気':'popularity','疲労':'fatigue','薔薇コイン':'coin',
     '詩織の好感度':'affection','棘薔薇の好感度':'affection','2人の絆':'bond','エンディング':'ending',
     'テスト対策ポイント':'exam','授業の集中ストリーク':'knowledge','次の小テスト':'exam'};
-  $('status-detail').innerHTML = '<table>' + rows.map(function(r){
+  var rInfo = routeInfo();
+  var recLabels = {};
+  if(rInfo){
+    rInfo.recStats.forEach(function(k){ recLabels[statLabelOf(k)] = 'おすすめ'; });
+    if(rInfo.recAff.indexOf('shiori') >= 0) recLabels['詩織の好感度'] = 'おすすめ';
+    if(rInfo.recAff.indexOf('ibara') >= 0) recLabels['棘薔薇の好感度'] = 'おすすめ';
+    if(rInfo.recBond) recLabels['2人の絆'] = 'おすすめ';
+    if(rInfo.recFatigue) recLabels['疲労'] = '疲労管理';
+  }
+  var goalHtml;
+  if(rInfo){
+    goalHtml = '<div class="route-goal">'
+      + '<div class="route-goal-title">☆ このルートの目標（'+rInfo.name+'）</div>'
+      + '<div class="route-goal-rec">'+routeRecHtml(S.route)+'</div>'
+      + '<p class="route-goal-text">'+rInfo.goalText+'</p>'
+      + '<p class="route-goal-ending">'+rInfo.endingHint+'</p>'
+      + '</div>';
+  }else{
+    goalHtml = '<div class="route-goal">'
+      + '<div class="route-goal-title">☆ このルートの目標</div>'
+      + '<p class="route-goal-text">まだ所属ルートが決まっていない。ルートを選ぶと、伸ばすとよいステータスと目指せる結末のヒントがここに表示されるよ。</p>'
+      + '</div>';
+  }
+  $('status-detail').innerHTML = goalHtml + '<table>' + rows.map(function(r){
     var ic = rowIcons[r[0]] ? '<img class="icon icon-row" src="images/icons/'+rowIcons[r[0]]+'.webp" alt="'+r[0]+'">' : '';
-    return '<tr><td>'+ic+r[0]+'</td><td>'+r[1]+'</td></tr>';
+    var badge = recLabels[r[0]] ? ' '+recBadgeHtml(recLabels[r[0]]) : '';
+    return '<tr><td>'+ic+r[0]+badge+'</td><td>'+r[1]+'</td></tr>';
   }).join('') + '</table>';
 
   var owned = ITEMS.filter(function(it){ return (S.items[it.id]||0) > 0; });

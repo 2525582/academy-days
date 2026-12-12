@@ -697,3 +697,45 @@ button:active{transform:scale(.98)}
 .dialog-choice:hover,.dialog-choice:focus-visible{
   background:linear-gradient(160deg,#fff6f1,#fdeef0);border-color:var(--crimson);
 }
+
+/* ルート別おすすめステータス表示（v8） */
+.rec-badge{
+  display:inline-block;flex:none;white-space:nowrap;
+  font-size:11px;font-weight:800;line-height:1.5;color:#fff;
+  padding:1px 10px 1px 12px;
+  background:linear-gradient(90deg,var(--crimson),var(--wine));
+  clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
+  filter:drop-shadow(0 2px 4px rgba(168,50,66,.30));
+}
+.icon-rec{width:22px;height:22px;vertical-align:-6px;margin:0 2px}
+.route-rec-line{
+  margin:2px 0 8px;padding:7px 12px;font-size:14px;font-weight:700;color:var(--wine);
+  background:linear-gradient(90deg,#fdeef0,#fdf3dd);
+  border:1px solid var(--gold-soft);border-radius:2px;
+  box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px rgba(232,200,122,.45);
+}
+.stat-row.stat-rec .stat-label{color:var(--crimson)}
+.rec-line{margin:2px 0 1px;min-height:0}
+.rec-line .rec-badge{margin-bottom:2px}
+.bond-box .rec-badge{align-self:center;margin:1px 0;font-size:9.5px;padding:1px 6px 1px 8px}
+.choice-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.choice-sub{font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.5}
+.route-goal{
+  margin:0 0 14px;padding:12px 14px;border-radius:2px;
+  background:linear-gradient(160deg,#fff6f1,#fdeef0);
+  border:1px solid var(--gold-soft);
+  box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px rgba(232,200,122,.55),inset 4px 0 0 var(--crimson);
+}
+.route-goal-title{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--wine);margin-bottom:6px}
+.route-goal-rec{font-size:14.5px;font-weight:800;color:var(--crimson);line-height:1.6;margin-bottom:6px}
+.route-goal-text{font-size:14.5px;line-height:1.65;color:var(--text);margin:0 0 6px}
+.route-goal-ending{font-size:14px;line-height:1.65;color:var(--muted);margin:0}
+.status-detail .rec-badge{vertical-align:2px}
+@media (max-width:430px){
+  .rec-badge{font-size:10px;padding:1px 8px 1px 10px}
+  .route-rec-line{font-size:13px;padding:6px 10px}
+  .icon-rec{width:19px;height:19px;vertical-align:-5px}
+  .choice-sub{font-size:12.5px}
+  .route-goal{padding:10px 12px}
+  .route-goal-title{font-size:16px}
+}
