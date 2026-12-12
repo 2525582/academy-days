@@ -407,7 +407,7 @@ function renderHome(){
   STAT_DEFS.forEach(function(def){
     var v = S.stats[def.key];
     html += '<div class="stat-row"><span class="stat-label"><img class="icon icon-stat" src="images/icons/'+def.key+'.webp" alt="'+def.label+'">'+def.label+'</span>'
-          + '<div class="bar"><div class="bar-fill" style="width:'+clamp(v/3,0,100)+'%"></div></div>'
+          + '<div class="bar"><div class="bar-fill" style="width:'+clamp(v/1.2,0,100)+'%"></div></div>'
           + '<span class="stat-value">'+v+'</span></div>';
   });
   $('stat-bars').innerHTML = html;

@@ -479,8 +479,11 @@ button:active{transform:scale(.98)}
 }
 .bar-fill{
   border-radius:0;
-  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px);
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,var(--wine),var(--crimson-bright));
 }
+.fill-shiori{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,#8f2a3a,var(--crimson-bright))}
+.fill-ibara{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,#7a2c44,#c05a78)}
+.fill-bond{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px),linear-gradient(90deg,#cfa14e,#e8c87a)}
 .bar-aff,.bar-bond{border-radius:0}
 
 /* --- 好感度・コレクションの写真は四角い額に（丸アイコンとの対比） --- */
