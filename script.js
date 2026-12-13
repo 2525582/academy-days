@@ -660,11 +660,65 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.hidden = true; }, 2400);
 }
+var currentScreen = 'title';
+var currentTab = 'home';
 function showScreen(id){
+  currentScreen = id;
   var screens = document.querySelectorAll('.screen');
   for(var i=0;i<screens.length;i++) screens[i].classList.remove('active');
   $('screen-'+id).classList.add('active');
+  if(id === 'home') applyTabPane();
+  updateChrome();
   window.scrollTo(0,0);
+}
+/* 上部バー＋下タブの表示制御（タイトル・名前入力・エンディング・会話中は出さない） */
+function updateChrome(){
+  var inGame = !!S && !S.finished;
+  var normal = inGame && (currentScreen === 'home' || currentScreen === 'shop' || currentScreen === 'status'
+    || (currentScreen === 'collection' && collectionReturnTo === 'home'));
+  var topBar = $('top-bar'), tabBar = $('tab-bar');
+  if(topBar) topBar.hidden = !normal || dialogOpen;
+  if(tabBar) tabBar.hidden = !normal || dialogOpen;
+  document.body.classList.toggle('has-topbar', !!normal && !dialogOpen);
+  document.body.classList.toggle('has-tabbar', !!normal && !dialogOpen);
+  var active = currentScreen === 'status' ? 'status'
+    : (currentScreen === 'shop' || currentScreen === 'collection') ? 'other' : currentTab;
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    var on = b.getAttribute('data-tab') === active;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if(normal) renderTopBar();
+}
+function renderTopBar(){
+  if(!S) return;
+  var dt = dateOfDay(S.day);
+  var left = TOTAL_DAYS - S.day;
+  $('top-date').textContent = dt.label;
+  $('top-daycount').textContent = S.day+'日目／'+(left>0 ? '創立祭まであと'+left+'日' : '今日は創立祭！');
+  var w = weatherForDay(S.day);
+  $('top-weather').textContent = w.label;
+  $('top-coin').textContent = S.coin;
+  $('top-fatigue-value').textContent = S.fatigue;
+  var fill = $('top-fatigue-fill');
+  fill.style.width = S.fatigue + '%';
+  fill.className = S.fatigue>=100 ? 'danger' : (S.fatigue>=70 ? 'warn' : '');
+}
+function applyTabPane(){
+  ['home','actions','people','other'].forEach(function(t){
+    var pane = $('pane-'+t);
+    if(pane){ pane.hidden = t !== currentTab; pane.classList.toggle('active', t === currentTab); }
+  });
+}
+function switchTab(tab){
+  if(!S || dialogOpen) return;
+  currentTab = tab;
+  if(tab === 'status'){
+    renderStatus(); $('save-message').textContent = ''; showScreen('status');
+    return;
+  }
+  if(currentScreen !== 'home') renderHome();
+  showScreen('home');
 }
 
 /* 効果を適用してチップ表示用文字列の配列を返す。tired=true ならプラスの伸びが半減 */
@@ -822,10 +876,7 @@ function selectPlace(id){
 }
 function renderHome(){
   var dt = dateOfDay(S.day);
-  $('home-date').textContent = dt.label;
-  var left = TOTAL_DAYS - S.day;
-  $('home-daycount').textContent = S.day+'日目 ／ '+(left>0 ? '創立祭まであと'+left+'日' : '今日は創立祭！');
-  $('home-coin').textContent = S.coin;
+  renderTopBar();
   $('home-playername').textContent = S.name;
   $('home-loop').textContent = (S.loop > 1 ? S.loop+'周目　' : '') + (S.route ? routeName() : '');
   var ev = $('today-event');
@@ -939,7 +990,7 @@ function renderNpcAffection(){
       + '</div></div>';
   }).join('');
 }
-function goHome(){ renderHome(); showScreen('home'); }
+function goHome(){ currentTab = 'home'; renderHome(); showScreen('home'); }
 
 /* ============ 会話ダイアログ ============ */
 function LS(expr,text,iExpr){ return {who:'shiori', s:expr, i:iExpr||null, text:text}; }
@@ -1047,6 +1098,60 @@ function applyDialogBg(name){
 }
 
 var dialogIndex = 0;
+var dialogLog = [];
+var dlgAuto = false, dlgSkip = false, dlgTimer = null;
+var dlgSpeedIdx = 1; /* 0:ゆっくり 1:ふつう 2:はやい */
+var DLG_SPEEDS = [{label:'ゆっくり', ms:2600},{label:'ふつう', ms:1700},{label:'はやい', ms:950}];
+function dlgStopTimers(){
+  if(dlgTimer){ clearTimeout(dlgTimer); dlgTimer = null; }
+}
+function dlgSetAuto(on){
+  dlgAuto = on;
+  if(on) dlgSetSkip(false, true);
+  var b = $('dlg-auto');
+  if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false'); }
+  dlgSchedule();
+}
+function dlgSetSkip(on, keepAuto){
+  dlgSkip = on;
+  if(on && !keepAuto) dlgSetAuto(false);
+  var b = $('dlg-skip');
+  if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false'); }
+  dlgSchedule();
+}
+function dlgSchedule(){
+  dlgStopTimers();
+  if(!dialogOpen || (!dlgAuto && !dlgSkip)) return;
+  if(!$('dialog-log').hidden) return;
+  var line = dialogQueue[dialogIndex];
+  if(!line || line.choice) return; /* 選択肢では必ず止まる */
+  var delay = dlgSkip ? 70 : Math.max(650, DLG_SPEEDS[dlgSpeedIdx].ms + (line.text ? line.text.length * 18 : 0));
+  dlgTimer = setTimeout(function(){
+    dlgTimer = null;
+    if(!dialogOpen || (!dlgAuto && !dlgSkip)) return;
+    var cur = dialogQueue[dialogIndex];
+    if(!cur || cur.choice) return;
+    nextDialog();
+  }, delay);
+}
+function dlgLogPush(name, text){
+  if(!text) return;
+  dialogLog.push({name:name||'', text:text});
+  if(dialogLog.length > 240) dialogLog.splice(0, dialogLog.length - 240);
+}
+function dlgRenderLog(){
+  var body = $('dialog-log-body');
+  if(!dialogLog.length){
+    body.innerHTML = '<p class="dialog-log-empty">まだ会話ログがないよ。</p>';
+    return;
+  }
+  body.innerHTML = dialogLog.map(function(e){
+    return '<div class="dialog-log-item">'
+      + (e.name ? '<span class="dialog-log-name">'+escapeHtml(e.name)+'</span>' : '')
+      + '<span class="dialog-log-text">'+escapeHtml(e.text)+'</span></div>';
+  }).join('');
+  body.scrollTop = body.scrollHeight;
+}
 function playDialog(lines, onDone, bg){
   dialogQueue = lines.slice();
   dialogIndex = 0;
@@ -1054,14 +1159,24 @@ function playDialog(lines, onDone, bg){
   dialogOpen = true;
   if(bg) applyDialogBg(bg);
   $('dialog').hidden = false;
+  $('dialog').classList.remove('ui-hidden');
+  $('dialog-log').hidden = true;
+  updateChrome();
   renderDialogLine();
 }
 function closeDialog(){
   dialogOpen = false;
+  dlgStopTimers();
+  /* 連鎖する次の会話（ルート選択など）でもスキップを続ける。
+     すぐ次の会話が開かなければスキップを解除する */
+  if(dlgSkip) setTimeout(function(){ if(!dialogOpen && dlgSkip) dlgSetSkip(false); }, 600);
   $('dialog').hidden = true;
+  $('dialog').classList.remove('ui-hidden');
+  $('dialog-log').hidden = true;
   var cb = dialogOnDone;
   dialogOnDone = null;
   if(cb) cb();
+  updateChrome();
 }
 function renderDialogLine(){
   if(dialogIndex >= dialogQueue.length){ closeDialog(); return; }
@@ -1112,6 +1227,7 @@ function renderDialogLine(){
       b.addEventListener('click', function(){ chooseDialogOption(idx); });
       choicesEl.appendChild(b);
     });
+    dlgStopTimers(); /* 選択肢ではオート／スキップを止める */
     return;
   }
 
@@ -1146,6 +1262,7 @@ function renderDialogLine(){
   else { nameEl.textContent = ''; nameEl.className = 'dialog-name'; }
 
   textEl.textContent = (line.text||'').replace(/\{name\}/g, S ? S.name : '転入生');
+  if(!line._logged){ line._logged = true; dlgLogPush(nameEl.textContent, textEl.textContent); }
   if(line.chips && line.chips.length){
     line.chips.forEach(function(c){
       var s = document.createElement('span');
@@ -1154,6 +1271,7 @@ function renderDialogLine(){
       effEl.appendChild(s);
     });
   }
+  dlgSchedule();
 }
 function nextDialog(){
   if(!dialogOpen) return;
@@ -1166,6 +1284,7 @@ function chooseDialogOption(idx){
   var line = dialogQueue[dialogIndex];
   if(!line || !line.choice) return;
   var opt = line.choice[idx];
+  dlgLogPush(S ? S.name : '転入生', '▸ ' + opt.label);
   if(opt.route){ S.route = opt.route; }
   var chips = applyEffects(opt.effects, !!opt.tired);
   if(opt.onChoose) opt.onChoose();
@@ -3311,9 +3430,9 @@ function renderQuestions(){
     .concat(NEW_CHARACTERS.map(function(c){ return [c.id, c.name]; }));
   questionChars.forEach(function(c){
     var affValue = (c[0] === 'shiori' || c[0] === 'ibara') ? S.aff[c[0]] : npcAff(c[0]);
-    html += '<div class="question-group"><div class="question-group-title">'
+    html += '<details class="question-group"><summary class="question-group-title">'
       + '<img class="icon icon-row" src="images/icons/affection.webp" alt="好感度">'
-      + c[1] + 'への質問（好感度 ' + affValue + '）</div>';
+      + c[1] + 'への質問（好感度 ' + affValue + '）<span class="question-open-mark">開く ▸</span></summary>';
     QUESTIONS[c[0]].forEach(function(q){
       var unlocked = affValue >= q.threshold;
       var seen = !!(M.questionsSeen && M.questionsSeen[q.id]);
@@ -3323,7 +3442,7 @@ function renderQuestions(){
                     : '？？？（好感度' + q.threshold + 'で解放）')
         + '</button>';
     });
-    html += '</div>';
+    html += '</details>';
   });
   el.innerHTML = html;
   el.querySelectorAll('[data-question]').forEach(function(b){
@@ -3409,6 +3528,8 @@ function stopBgm(){
   if(bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
 }
 function updateSoundButton(){
+  var dlgBtn = document.getElementById('dlg-sound');
+  if(dlgBtn && M) dlgBtn.textContent = M.soundOn ? '音 ON' : '音 OFF';
   var b = $('btn-sound');
   if(!b) return;
   var on = !M || M.soundOn;
@@ -3460,9 +3581,48 @@ function init(){
   });
   $('dialog-next').addEventListener('click', nextDialog);
   $('btn-shop').addEventListener('click', function(){ renderShop(); showScreen('shop'); });
-  $('btn-status').addEventListener('click', function(){
-    renderStatus(); $('save-message').textContent = ''; showScreen('status');
+  $('btn-save-entry').addEventListener('click', function(){
+    switchTab('status');
+    var sec = $('save-section');
+    if(sec) setTimeout(function(){ sec.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
   });
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    b.addEventListener('click', function(){ switchTab(b.getAttribute('data-tab')); });
+  });
+  $('btn-calendar-toggle').addEventListener('click', function(){
+    var wrap = $('calendar-wrap');
+    var open = wrap.hidden;
+    wrap.hidden = !open;
+    $('btn-calendar-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('calendar-toggle-mark').textContent = open ? '閉じる ▾' : '開く ▸';
+  });
+  /* 会話用操作バー */
+  $('dlg-auto').addEventListener('click', function(){ dlgSetAuto(!dlgAuto); });
+  $('dlg-skip').addEventListener('click', function(){ dlgSetSkip(!dlgSkip); });
+  $('dlg-speed').addEventListener('click', function(){
+    dlgSpeedIdx = (dlgSpeedIdx + 1) % DLG_SPEEDS.length;
+    $('dlg-speed').textContent = '速度：' + DLG_SPEEDS[dlgSpeedIdx].label;
+    dlgSchedule();
+  });
+  $('dlg-log').addEventListener('click', function(){
+    dlgRenderLog();
+    $('dialog-log').hidden = false;
+    dlgStopTimers();
+  });
+  $('dlg-log-close').addEventListener('click', function(){
+    $('dialog-log').hidden = true;
+    dlgSchedule();
+  });
+  $('dlg-hide').addEventListener('click', function(){
+    $('dialog').classList.add('ui-hidden');
+  });
+  $('dialog').addEventListener('click', function(e){
+    if($('dialog').classList.contains('ui-hidden')){
+      e.stopPropagation();
+      $('dialog').classList.remove('ui-hidden');
+    }
+  }, true);
+  $('dlg-sound').addEventListener('click', function(){ toggleSound(); });
   $('btn-collection').addEventListener('click', function(){
     collectionReturnTo = 'home'; renderCollection(); showScreen('collection');
   });
@@ -3473,12 +3633,15 @@ function init(){
     collectionReturnTo = 'ending'; renderCollection(); showScreen('collection');
   });
   $('btn-collection-back').addEventListener('click', function(){
-    if(collectionReturnTo === 'home') goHome();
+    if(collectionReturnTo === 'home'){ currentTab = 'other'; renderHome(); showScreen('home'); }
     else if(collectionReturnTo === 'ending') showScreen('ending');
     else { renderTitle(); showScreen('title'); }
   });
   document.querySelectorAll('[data-back="home"]').forEach(function(b){
-    b.addEventListener('click', goHome);
+    b.addEventListener('click', function(){
+      currentTab = b.getAttribute('data-back-tab') || 'home';
+      renderHome(); showScreen('home');
+    });
   });
   $('btn-next-loop').addEventListener('click', showNameScreen);
   $('btn-ending-title').addEventListener('click', function(){ renderTitle(); showScreen('title'); });
@@ -3556,6 +3719,11 @@ if(/[?&]debug=1/.test(location.search)){
     renderCollection:renderCollection,
     renderStatus:renderStatus,
     goHome:goHome,
+    switchTab:switchTab,
+    currentTab:function(){ return currentTab; },
+    dlgSetAuto:dlgSetAuto,
+    dlgSetSkip:dlgSetSkip,
+    dialogLog:function(){ return dialogLog.slice(); },
     morning:morning,
     afterMorning:afterMorning,
     askQuestion:askQuestion,

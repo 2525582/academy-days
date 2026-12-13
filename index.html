@@ -5,11 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="icon" href="images/icons/festival.webp">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
-<button id="btn-sound" class="btn-sound" type="button" aria-label="音のオン・オフ">音 ON</button>
+<header id="top-bar" class="top-bar" hidden>
+  <div class="top-bar-main">
+    <span class="top-date-wrap"><span id="top-date" class="top-date">4月1日</span><span id="top-daycount" class="top-daycount">1日目</span></span>
+    <span id="top-weather" class="top-weather"></span>
+  </div>
+  <div class="top-bar-stats">
+    <span class="top-coin"><img class="icon" src="images/icons/coin.webp" alt="薔薇コイン"><span id="top-coin">0</span></span>
+    <span class="top-fatigue"><img class="icon" src="images/icons/fatigue.webp" alt="疲労"><span class="top-fatigue-bar"><span id="top-fatigue-fill"></span></span><span id="top-fatigue-value">0</span></span>
+    <button id="btn-sound" class="btn-sound" type="button" aria-label="音のオン・オフ">音 ON</button>
+  </div>
+</header>
 
 <!-- ===== タイトル画面 ===== -->
 <section id="screen-title" class="screen active">
@@ -64,44 +75,38 @@
   </div>
 </section>
 
-<!-- ===== メイン画面 ===== -->
+<!-- ===== メイン画面（下タブ） ===== -->
 <section id="screen-home" class="screen">
-  <header class="home-header">
-    <div class="date-box">
-      <div id="home-date" class="home-date">4月1日</div>
-      <div id="home-daycount" class="home-daycount">1日目 ／ 創立祭まであと44日</div>
+  <div id="pane-home" class="tab-pane active">
+    <button id="btn-calendar-toggle" class="calendar-toggle" type="button" aria-expanded="false">
+      <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/calendar.webp" alt="カレンダー">カレンダー</span>
+      <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/festival.webp" alt="創立祭">創立祭 5月15日</span>
+      <span id="calendar-toggle-mark" class="calendar-toggle-mark">開く ▸</span>
+    </button>
+    <div id="calendar-wrap" hidden>
+      <div id="calendar" class="calendar" aria-label="カレンダー"></div>
     </div>
-    <div class="coin-box">
-      <img class="icon icon-coin" src="images/icons/coin.webp" alt="薔薇コイン">
-      <span class="coin-text"><span class="coin-label">薔薇コイン</span>
-      <span id="home-coin" class="coin-value">100</span></span>
-    </div>
-  </header>
-
-  <div class="calendar-head">
-    <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/calendar.webp" alt="カレンダー">カレンダー</span>
-    <span class="calendar-head-item"><img class="icon icon-head" src="images/icons/festival.webp" alt="創立祭">創立祭 5月15日</span>
-  </div>
-  <div id="calendar" class="calendar" aria-label="カレンダー"></div>
-  <div id="today-event" class="today-event" hidden></div>
-
-  <div class="status-card">
-    <div class="status-head">
-      <span id="home-playername" class="player-name">転入生</span>
-      <span id="home-loop" class="loop-label"></span>
-    </div>
-    <div id="home-route-rec" class="route-rec-line" hidden></div>
+    <div id="today-event" class="today-event" hidden></div>
     <div id="home-goal" class="goal-line" hidden></div>
-    <div id="stat-bars"></div>
-    <div class="fatigue-row">
-      <span class="stat-label"><img class="icon icon-stat" src="images/icons/fatigue.webp" alt="疲労">疲労</span>
-      <span id="rec-fatigue" class="rec-badge" hidden>☆疲労管理</span>
-      <div class="bar bar-fatigue"><div id="fatigue-fill" class="bar-fill"></div></div>
-      <span id="fatigue-value" class="stat-value">0</span>
-    </div>
-    <p id="fatigue-note" class="fatigue-note"></p>
+    <div id="date-box" class="date-box" hidden></div>
+  <h2 class="section-title">✧ 学園マップ ✧</h2>
+  <p class="map-note">ピンをタップして行き先を選ぼう。キャラがいる場所では好感度ボーナス！</p>
+  <div id="academy-map" class="academy-map">
+    <img class="map-img" src="images/map.webp" alt="学園マップ（俯瞰の学園全景）">
+    <div id="map-pins"></div>
+    <div id="map-chars"></div>
+  </div>
+  <div id="place-detail" class="place-detail" hidden></div>
   </div>
 
+  <div id="pane-actions" class="tab-pane" hidden>
+  <h2 class="section-title">✧ 今日はどう過ごす？ ✧</h2>
+  <div id="action-list" class="action-list"></div>
+    <p class="map-note">マップのピンからも行き先を選べるよ。</p>
+  </div>
+
+  <div id="pane-people" class="tab-pane" hidden>
+    <h2 class="section-title">✧ 詩織と棘薔薇 ✧</h2>
   <div class="affection-row">
     <div class="affection-card shiori-card">
       <img src="images/shiori_normal.webp" alt="西園寺詩織">
@@ -132,35 +137,24 @@
       </div>
     </div>
   </div>
-
   <h2 class="section-title">✧ 学園のみんな ✧</h2>
   <div id="npc-affection-list" class="npc-affection-list"></div>
-
-  <div id="date-box" class="date-box" hidden></div>
-
-  <h2 class="section-title">✧ 学園マップ ✧</h2>
-  <p class="map-note">ピンをタップして行き先を選ぼう。キャラがいる場所では好感度ボーナス！</p>
-  <div id="academy-map" class="academy-map">
-    <img class="map-img" src="images/map.webp" alt="学園マップ（俯瞰の学園全景）">
-    <div id="map-pins"></div>
-    <div id="map-chars"></div>
   </div>
-  <div id="place-detail" class="place-detail" hidden></div>
 
-  <h2 class="section-title">✧ 今日はどう過ごす？ ✧</h2>
-  <div id="action-list" class="action-list"></div>
-
-  <nav class="bottom-nav">
-    <button id="btn-shop" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/shop.webp" alt="購買部">購買部<br><small>ショップ</small></button>
-    <button id="btn-status" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/status.webp" alt="状態">状態<br><small>セーブ・アイテム</small></button>
-    <button id="btn-collection" class="btn btn-nav"><img class="icon icon-nav" src="images/icons/collection.webp" alt="回想">回想<br><small>エンディング</small></button>
-  </nav>
+  <div id="pane-other" class="tab-pane" hidden>
+    <h2 class="section-title">✧ その他 ✧</h2>
+    <div class="other-menu">
+      <button id="btn-shop" class="btn btn-nav other-btn"><img class="icon icon-nav" src="images/icons/shop.webp" alt="購買部"><span>購買部<small>ショップ</small></span></button>
+      <button id="btn-collection" class="btn btn-nav other-btn"><img class="icon icon-nav" src="images/icons/collection.webp" alt="回想"><span>回想<small>エンディング・思い出・実績</small></span></button>
+      <button id="btn-save-entry" class="btn btn-nav other-btn"><img class="icon icon-nav" src="images/icons/save.webp" alt="セーブ"><span>セーブ<small>書き出し・読み込み</small></span></button>
+    </div>
+  </div>
 </section>
 
 <!-- ===== ショップ画面 ===== -->
 <section id="screen-shop" class="screen">
   <header class="sub-header">
-    <button class="btn btn-back" data-back="home">← 戻る</button>
+    <button class="btn btn-back" data-back="home" data-back-tab="other">← 戻る</button>
     <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/shop.webp" alt="購買部">購買部</h2>
     <div class="coin-box"><img class="icon icon-coin" src="images/icons/coin.webp" alt="薔薇コイン"><span class="coin-text"><span class="coin-label">薔薇コイン</span><span id="shop-coin" class="coin-value">0</span></span></div>
   </header>
@@ -171,10 +165,25 @@
 <!-- ===== 状態画面 ===== -->
 <section id="screen-status" class="screen">
   <header class="sub-header">
-    <button class="btn btn-back" data-back="home">← 戻る</button>
+    <button class="btn btn-back" data-back="home" data-back-tab="home">← 戻る</button>
     <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/status.webp" alt="状態">状態</h2>
     <span></span>
   </header>
+  <div class="status-card">
+    <div class="status-head">
+      <span id="home-playername" class="player-name">転入生</span>
+      <span id="home-loop" class="loop-label"></span>
+    </div>
+    <div id="home-route-rec" class="route-rec-line" hidden></div>
+    <div id="stat-bars"></div>
+    <div class="fatigue-row">
+      <span class="stat-label"><img class="icon icon-stat" src="images/icons/fatigue.webp" alt="疲労">疲労</span>
+      <span id="rec-fatigue" class="rec-badge" hidden>☆疲労管理</span>
+      <div class="bar bar-fatigue"><div id="fatigue-fill" class="bar-fill"></div></div>
+      <span id="fatigue-value" class="stat-value">0</span>
+    </div>
+    <p id="fatigue-note" class="fatigue-note"></p>
+  </div>
   <div id="status-detail" class="status-detail"></div>
 
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="質問コーナー">✧ 質問コーナー ✧</h3>
@@ -184,7 +193,7 @@
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
   <div id="inventory-list" class="inventory-list"></div>
 
-  <h3 class="section-title"><img class="icon icon-head" src="images/icons/save.webp" alt="セーブ">✧ セーブデータ ✧</h3>
+  <h3 class="section-title" id="save-section"><img class="icon icon-head" src="images/icons/save.webp" alt="セーブ">✧ セーブデータ ✧</h3>
   <div class="save-box">
     <p class="sub-desc">進行は自動でこのブラウザに保存されます。テキストで書き出しておくと、ブラウザの記録が消えても続きから遊べます。</p>
     <button id="btn-export" class="btn btn-gold btn-big"><img class="icon icon-btn" src="images/icons/save.webp" alt="セーブ">セーブデータをテキストで出す</button>
@@ -230,8 +239,28 @@
   </div>
 </section>
 
+<nav id="tab-bar" class="tab-bar" hidden aria-label="メインメニュー">
+  <button class="tab-btn" type="button" data-tab="home"><img class="icon tab-icon" src="images/icons/festival.webp" alt=""><span>ホーム</span></button>
+  <button class="tab-btn" type="button" data-tab="actions"><img class="icon tab-icon" src="images/icons/courtyard.webp" alt=""><span>行動</span></button>
+  <button class="tab-btn" type="button" data-tab="people"><img class="icon tab-icon" src="images/icons/affection.webp" alt=""><span>みんな</span></button>
+  <button class="tab-btn" type="button" data-tab="status"><img class="icon tab-icon" src="images/icons/status.webp" alt=""><span>状態</span></button>
+  <button class="tab-btn" type="button" data-tab="other"><img class="icon tab-icon" src="images/icons/collection.webp" alt=""><span>その他</span></button>
+</nav>
+
 <!-- ===== 会話ダイアログ ===== -->
 <div id="dialog" class="dialog" hidden>
+  <div id="dialog-toolbar" class="dialog-toolbar">
+    <button id="dlg-auto" class="dlg-tool" type="button" aria-pressed="false">オート</button>
+    <button id="dlg-skip" class="dlg-tool" type="button" aria-pressed="false">スキップ</button>
+    <button id="dlg-log" class="dlg-tool" type="button">ログ</button>
+    <button id="dlg-speed" class="dlg-tool" type="button">速度：ふつう</button>
+    <button id="dlg-hide" class="dlg-tool" type="button">UI非表示</button>
+    <button id="dlg-sound" class="dlg-tool" type="button">音 ON</button>
+  </div>
+  <div id="dialog-log" class="dialog-log" hidden>
+    <div class="dialog-log-head"><span>会話ログ</span><button id="dlg-log-close" class="btn btn-ghost dlg-log-close" type="button">閉じる</button></div>
+    <div id="dialog-log-body" class="dialog-log-body"></div>
+  </div>
   <div id="dialog-bg" class="dialog-bg bg-academy" aria-hidden="true"></div>
   <div class="dialog-stage">
     <img id="dialog-img-left" class="dialog-char dialog-char-left" alt="" hidden>
@@ -251,6 +280,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=12"></script>
+<script src="script.js?v=13"></script>
 </body>
 </html>
