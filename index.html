@@ -6,19 +6,24 @@
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
 <link rel="icon" href="images/icons/festival.webp">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 
 <header id="top-bar" class="top-bar" hidden>
-  <div class="top-bar-main">
-    <span class="top-date-wrap"><span id="top-date" class="top-date">4月1日</span><span id="top-daycount" class="top-daycount">1日目</span></span>
-    <span id="top-weather" class="top-weather"></span>
-  </div>
-  <div class="top-bar-stats">
-    <span class="top-coin"><img class="icon" src="images/icons/coin.webp" alt="薔薇コイン"><span id="top-coin">0</span></span>
-    <span class="top-fatigue"><img class="icon" src="images/icons/fatigue.webp" alt="疲労"><span class="top-fatigue-bar"><span id="top-fatigue-fill"></span></span><span id="top-fatigue-value">0</span></span>
+  <div class="top-bar-row top-bar-row1">
+    <span class="top-bar-main">
+      <span id="top-date" class="top-date">4月1日</span>
+      <span id="top-weather" class="top-weather"></span>
+    </span>
     <button id="btn-sound" class="btn-sound" type="button" aria-label="音のオン・オフ">音 ON</button>
+  </div>
+  <div class="top-bar-row top-bar-row2">
+    <span id="top-daycount" class="top-daycount">1日目</span>
+    <span class="top-bar-stats">
+      <span class="top-coin"><img class="icon" src="images/icons/coin.webp" alt="薔薇コイン"><span id="top-coin">0</span></span>
+      <span class="top-fatigue"><img class="icon" src="images/icons/fatigue.webp" alt="疲労"><span class="top-fatigue-bar"><span id="top-fatigue-fill"></span></span><span id="top-fatigue-value">0</span></span>
+    </span>
   </div>
 </header>
 
@@ -169,6 +174,9 @@
     <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/status.webp" alt="状態">状態</h2>
     <span></span>
   </header>
+  <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
+  <div id="inventory-list" class="inventory-list"></div>
+
   <div class="status-card">
     <div class="status-head">
       <span id="home-playername" class="player-name">転入生</span>
@@ -189,9 +197,6 @@
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="質問コーナー">✧ 質問コーナー ✧</h3>
   <p class="sub-desc">好感度の段階が上がると、みんなに聞ける質問が増えていくよ。</p>
   <div id="question-list" class="question-list"></div>
-
-  <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
-  <div id="inventory-list" class="inventory-list"></div>
 
   <h3 class="section-title" id="save-section"><img class="icon icon-head" src="images/icons/save.webp" alt="セーブ">✧ セーブデータ ✧</h3>
   <div class="save-box">
@@ -280,6 +285,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=13"></script>
+<script src="script.js?v=14"></script>
 </body>
 </html>

@@ -870,29 +870,30 @@ img.collection-npc-portrait{object-fit:cover;object-position:top center;border:1
 }
 
 /* ===== v13 上部操作バー＋下タブ＋会話用操作バー ===== */
-body.has-topbar{padding-top:62px}
+body.has-topbar{padding-top:86px}
 body.has-tabbar .screen{padding-bottom:104px}
 
 /* 上部操作バー */
 .top-bar{
   position:fixed;top:0;left:0;right:0;z-index:45;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  max-width:640px;margin:0 auto;padding:6px 10px;
+  display:flex;flex-direction:column;gap:1px;
+  max-width:640px;margin:0 auto;padding:5px 12px 6px;
   background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,246,241,.95));
   border-bottom:3px double var(--gold);
   box-shadow:0 4px 16px rgba(168,50,66,.14);
 }
 .top-bar[hidden]{display:none}
-.top-bar-main{display:flex;align-items:center;gap:8px;min-width:0}
-.top-date-wrap{display:flex;flex-direction:column;line-height:1.25}
-.top-date{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--wine);white-space:nowrap}
-.top-daycount{font-size:11.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap}
-.top-weather{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
-.top-bar-stats{display:flex;align-items:center;gap:9px;flex:none}
-.top-coin,.top-fatigue{display:flex;align-items:center;gap:4px;font-weight:800;font-size:15px;color:var(--gold-bright)}
-.top-coin .icon,.top-fatigue .icon{width:26px;height:26px}
+.top-bar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.top-bar-main{display:flex;align-items:baseline;gap:9px;min-width:0}
+.top-date{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--wine);white-space:nowrap;line-height:1.3}
+.top-daycount{font-size:12.5px;font-weight:700;color:var(--gold-bright);white-space:nowrap}
+.top-weather{font-size:14px;font-weight:800;color:var(--muted);white-space:nowrap}
+.top-weather::before{content:"✧ ";color:var(--gold-soft)}
+.top-bar-stats{display:flex;align-items:center;gap:14px;flex:none}
+.top-coin,.top-fatigue{display:flex;align-items:center;gap:5px;font-weight:800;font-size:16px;color:var(--gold-bright);white-space:nowrap}
+.top-coin .icon,.top-fatigue .icon{width:24px;height:24px;flex:none}
 .top-fatigue{color:var(--muted)}
-.top-fatigue-bar{display:block;width:44px;height:9px;background:#f6e6e0;border:1px solid #e6c8bf;overflow:hidden}
+.top-fatigue-bar{display:block;width:48px;flex:none;height:9px;background:#f6e6e0;border:1px solid #e6c8bf;overflow:hidden}
 #top-fatigue-fill{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b7fa6,#8fb0d4);transition:width .4s ease}
 #top-fatigue-fill.warn{background:linear-gradient(90deg,#c98a2d,#e8b84b)}
 #top-fatigue-fill.danger{background:linear-gradient(90deg,#a83242,#e84a5e)}
@@ -984,11 +985,14 @@ body.has-tabbar .screen{padding-bottom:104px}
 .dialog-log-empty{color:var(--muted);text-align:center;padding:30px 0}
 .toast{bottom:96px}
 @media (max-width:430px){
-  .top-date{font-size:16px}
-  .top-daycount{font-size:10.5px}
-  .top-fatigue-bar{width:34px}
-  .top-bar{gap:5px;padding:6px 8px}
-  .top-bar-stats{gap:7px}
+  .top-date{font-size:18px}
+  .top-daycount{font-size:12px}
+  .top-weather{font-size:13.5px}
+  .top-fatigue-bar{width:40px}
+  .top-bar{padding:5px 10px 6px}
+  .top-bar-stats{gap:11px}
+  .top-coin,.top-fatigue{font-size:15.5px}
+  .top-coin .icon,.top-fatigue .icon{width:23px;height:23px}
   .dlg-tool{padding:8px 2px;font-size:11.5px}
   .tab-btn{font-size:12.5px;min-height:62px}
   .tab-btn .tab-icon{width:32px;height:32px}
@@ -1006,3 +1010,11 @@ body.has-tabbar .screen{padding-bottom:104px}
 .today-event .icon-head{vertical-align:-10px}
 .bond-box .bar-bond{flex:none;height:9px;width:100%}
 .dialog-log{background:#fff8f4}
+
+/* v14 所持アイテムを状態タブ最上部へ */
+#screen-status .section-title:first-of-type{margin-top:2px}
+#screen-status .inventory-list{margin-bottom:18px}
+.inv-item-main{flex:1 1 200px}
+.inv-item>div:last-child{flex:1 1 100%}
+.inv-item .gift-targets{max-width:none;width:100%;justify-content:flex-start}
+.inv-item>div:last-child>.btn-buy{display:block;width:100%}
