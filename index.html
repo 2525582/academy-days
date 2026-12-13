@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ACADEMY DAYS ― 薔薇色の放課後</title>
 <meta name="description" content="西園寺詩織と華園棘薔薇、ライバル2人と過ごす45日間の学園生活シミュレーション。">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -133,10 +133,13 @@
     </div>
   </div>
 
+  <h2 class="section-title">✧ 学園のみんな ✧</h2>
+  <div id="npc-affection-list" class="npc-affection-list"></div>
+
   <div id="date-box" class="date-box" hidden></div>
 
   <h2 class="section-title">✧ 学園マップ ✧</h2>
-  <p class="map-note">ピンをタップして行き先を選ぼう。詩織と棘薔薇がいる場所では好感度ボーナス！</p>
+  <p class="map-note">ピンをタップして行き先を選ぼう。キャラがいる場所では好感度ボーナス！</p>
   <div id="academy-map" class="academy-map">
     <img class="map-img" src="images/map.webp" alt="学園マップ（俯瞰の学園全景）">
     <div id="map-pins"></div>
@@ -161,7 +164,7 @@
     <h2 class="head-with-icon"><img class="icon icon-head" src="images/icons/shop.webp" alt="購買部">購買部</h2>
     <div class="coin-box"><img class="icon icon-coin" src="images/icons/coin.webp" alt="薔薇コイン"><span class="coin-text"><span class="coin-label">薔薇コイン</span><span id="shop-coin" class="coin-value">0</span></span></div>
   </header>
-  <p class="sub-desc">買ったアイテムは「状態」画面から使ったり、2人にプレゼントしたりできます。買い物で日は進みません。</p>
+  <p class="sub-desc">買ったアイテムは「状態」画面から使ったり、みんなにプレゼントしたりできます。買い物で日は進みません。</p>
   <div id="shop-list" class="shop-list"></div>
 </section>
 
@@ -175,7 +178,7 @@
   <div id="status-detail" class="status-detail"></div>
 
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="質問コーナー">✧ 質問コーナー ✧</h3>
-  <p class="sub-desc">好感度の段階が上がると、2人に聞ける質問が増えていくよ。</p>
+  <p class="sub-desc">好感度の段階が上がると、みんなに聞ける質問が増えていくよ。</p>
   <div id="question-list" class="question-list"></div>
 
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/present.webp" alt="プレゼント">✧ 所持アイテム ✧</h3>
@@ -201,7 +204,7 @@
   </header>
   <div id="collection-list" class="collection-list"></div>
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/affection.webp" alt="好感度イベント">✧ 好感度イベント ✧</h3>
-  <p class="sub-desc">好感度の段階が上がると発生する、2人との特別な会話イベント。<span id="aff-event-count"></span></p>
+  <p class="sub-desc">好感度の段階が上がると発生する、みんなとの特別な会話イベント。<span id="aff-event-count"></span></p>
   <div id="aff-event-list" class="collection-list"></div>
   <h3 class="section-title"><img class="icon icon-head" src="images/icons/collection.webp" alt="思い出ログ">✧ 思い出ログ ✧</h3>
   <p class="sub-desc">これまでの出来事を日付付きで記録しているよ。タップすると読み返せる。<span id="memory-count"></span></p>
@@ -234,6 +237,7 @@
     <img id="dialog-img-left" class="dialog-char dialog-char-left" alt="" hidden>
     <img id="dialog-img-right" class="dialog-char dialog-char-right" alt="" hidden>
     <img id="dialog-cg" class="dialog-cg" alt="" hidden>
+    <div id="dialog-npc-portrait" class="dialog-npc-portrait" hidden></div>
   </div>
   <div class="dialog-box">
     <img id="dialog-icon" class="icon icon-dialog" alt="" hidden>
@@ -247,6 +251,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="script.js?v=9"></script>
+<script src="script.js?v=10"></script>
 </body>
 </html>

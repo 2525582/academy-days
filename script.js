@@ -25,6 +25,306 @@ var CHAR_IMAGES = {
          surprise:'images/ibara_surprise.webp',serious:'images/ibara_serious.webp',sad:'images/ibara_sad.webp'}
 };
 
+/* ============ 新キャラクター6人（v10・正式採用） ============
+   画像は images/characters/<id>.webp（立ち絵）と <id>_mini.webp（ミニ）を
+   置くだけで自動的に差し替わる。存在しない間はテーマカラーの仮表示。 */
+var NEW_CHARACTERS = [
+  {id:'yukino', name:'氷室雪乃', short:'雪乃', reading:'ひむろ ゆきの', grade:'2年生', role:'生徒会副会長・記録係',
+   color:'#7fb2c9', initial:'雪', home:'council', salt:401,
+   locations:[['council',.62],['library',.26],['baito',.12]],
+   favorites:['pen','letter','tea','sweets'], effectStat:'thinking', effectLabel:'思考',
+   profile:'静かで正確な記録係。甘いものに弱い。',
+   giftLine:'記録に残らない贈り物も、悪くありませんね。ありがとうございます、{name}さん。',
+   giftFavLine:'私の好みを覚えていてくださったのですね。……嬉しいです。記録ではなく、心に残しておきます。',
+   encounters:[
+     ['生徒会室の隅で、雪乃が書類を一枚ずつ丁寧に綴じている。','この記録、創立祭の歴史になります。{name}さんも、手伝ってくださいますか。','正確な記録は、未来への手紙です。'],
+     ['雪乃が眼鏡を直しながら、こちらのノートを見ている。','字の癖で、集中できているか分かります。今日は、よく書けていますね。','詩織さんの無理も、字に出るのです。'],
+     ['雪乃が小さな飴を口に含み、慌てて書類で隠した。','……見ましたか。今のは、集中力を保つための糖分です。決して、甘いものが好きなわけでは……。','内緒にしてくださいね。']
+   ],
+   events:[
+     ['記録に残らない甘さ','council','放課後の生徒会室。雪乃の机の端に、購買部のお菓子の包み紙が小さく畳まれていた。','……記録には残しません。けれど、{name}さんと分け合った甘さは、覚えています。'],
+     ['眼鏡の向こう側','library','図書室の窓際。雪乃が眼鏡を外し、疲れた目をそっと押さえていた。','弱いところを見せるのは苦手です。でも、{name}さんの前なら……少しだけ、力を抜けます。'],
+     ['雪解けの放課後','courtyard','中庭の薔薇が夕日に染まる。雪乃は記録帳を閉じ、珍しく空を見上げた。','今日のことは、記録しなくても忘れません。{name}さんと過ごした放課後ですから。']
+   ],
+   joint:['詩織と雪乃の記録','council','shiori','生徒会室。詩織と雪乃が、創立祭の記録帳を前に静かに向かい合っている。','雪乃の記録は完璧よ。私が無理をした日まで、全部書いてあるの。','詩織さんの努力を、誰かが覚えていなければいけませんから。'],
+   questions:[
+     ['好きなものは？','整った記録と、静かな図書室。……あと、甘いものも。内緒ですよ。'],
+     ['得意なことは？','記録と整理です。人の小さな変化にも、割と気づきます。'],
+     ['苦手なものは？','感情を言葉にすることです。記録なら正確に書けるのに、自分の気持ちは難しいですね。'],
+     ['詩織のことはどう思ってる？','尊敬しています。けれど、無理をしすぎる方です。{name}さん、どうか支えてあげてください。'],
+     ['将来の夢は？','人の努力を正しく残す仕事がしたいです。記録は、誰かの生きた証ですから。'],
+     ['秘密を教えて','机の引き出しに、お菓子を常備しています。詩織さんにも内緒です。{name}さんだけですよ。']]
+  },
+  {id:'rin', name:'朱雀院燐', short:'燐', reading:'すざくいん りん', grade:'3年生', role:'演劇部部長',
+   color:'#c93b2e', initial:'燐', home:'theatre', salt:409,
+   locations:[['theatre',.64],['broadcast',.18],['courtyard',.18]],
+   favorites:['rose','perfume','score','giftbox'], effectStat:'art', effectLabel:'芸術',
+   profile:'芝居がかった先輩。努力する者を笑わない。',
+   giftLine:'ふふ、贈り物とは粋だね。君の心遣い、舞台の照明みたいに温かいよ。',
+   giftFavLine:'私の好みを射抜くとは、さすが{name}。この贈り物、卒業しても忘れないよ。',
+   encounters:[
+     ['演劇部の稽古場。燐先輩が後輩の台詞に、大きく頷いている。','いい声だ。その一言に心が乗っている。{name}も聞いたかい？','舞台は一人では作れない。みんなの光が集まる場所だよ。'],
+     ['燐先輩が黒ケープを翻し、廊下を舞台のように歩いてきた。','おや、{name}。今日の君は、主役の顔をしているね。','自信は、努力の上に咲く花だよ。'],
+     ['燐先輩が台本の余白に、細かく演出メモを書き込んでいる。','棘薔薇の王子は、今日も輝いている。でも、もっと輝ける。','先輩の仕事は、後輩の背中を押すことさ。']
+   ],
+   events:[
+     ['主役の条件','theatre','稽古終わりの舞台。燐先輩が客席を眺めながら、静かに語り始めた。','主役の条件は、目立つことじゃない。誰かの心に残ることだよ、{name}。'],
+     ['緞帳の裏側','theatre','緞帳の裏側。燐先輩は卒業後の演劇部を思い、少しだけ寂しそうに笑った。','私がいなくなっても、この舞台は続く。君たちがいるからね。'],
+     ['最後のカーテンコール','theatre','夕日の稽古場。燐先輩が深く一礼し、こちらに手を差し伸べた。','最後のカーテンコールは、君と一緒に迎えたい。{name}、付き合ってくれるかい？']
+   ],
+   joint:['王子と部長','theatre','ibara','演劇部の舞台。燐先輩と棘薔薇が、台詞の間を巡って真剣に話し合っている。','燐先輩の演出は厳しいけど、ボクを一番輝かせてくれるんだ。','王子はまだ伸びる。{name}、その証人になっておくれ。'],
+   questions:[
+     ['好きなものは？','舞台の照明、緞帳が上がる瞬間、そして努力する人の横顔だね。'],
+     ['得意なことは？','人の長所を見つけること。君の長所も、もう見つけているよ。'],
+     ['苦手なものは？','別れの挨拶かな。卒業が近づくと、少し胸が痛むんだ。'],
+     ['棘薔薇のことはどう思ってる？','自慢の王子だよ。美しさだけじゃない、努力の人だ。'],
+     ['将来の夢は？','いつか自分の劇団を持ちたい。誰もが主役になれる舞台を作るんだ。'],
+     ['秘密を教えて','稽古前は緊張で手が震えるんだ。部長の威厳で隠しているけどね。']]
+  },
+  {id:'kohaku', name:'小鳥遊琥珀', short:'琥珀', reading:'たかなし こはく', grade:'2年生', role:'購買部の看板娘',
+   color:'#d99a3d', initial:'琥', home:'baito', salt:419,
+   locations:[['baito',.72],['courtyard',.28]],
+   favorites:['sweets','plush','giftbox','letter'], effectStat:'popularity', effectLabel:'人気',
+   profile:'明るい世話焼き。常連の好みを全部覚えている。',
+   giftLine:'わあ、ありがとう！ {name}の気持ち、しっかり受け取ったよ。お返しに新作パンを味見してね。',
+   giftFavLine:'これ、私の大好きなやつ！ {name}、私のことよく分かってるね。嬉しくて頬が緩んじゃうよ。',
+   encounters:[
+     ['購買部の棚の前。琥珀が焼きたてパンの香りを、幸せそうに吸い込んでいる。','{name}、今日のおすすめは蜂蜜パンだよ。疲れてる顔してるから、甘いもの食べなきゃ。','お腹が空いたまま頑張る人は、放っておけないの。'],
+     ['琥珀が常連の注文を、聞く前から袋に詰めている。','常連さんの好みは全部覚えてるよ。{name}の好みも、もうバッチリ。','覚えてもらえるって、嬉しいでしょ？'],
+     ['閉店前の購買部。琥珀が値札を眺めて、真剣に計算している。','原価と値段のバランスが大事なの。安くて美味しいが一番だよ。','商人の顔も、たまには見せちゃうね。']
+   ],
+   events:[
+     ['焼きたての理由','baito','朝の購買部。琥珀が焼きたてパンを並べながら、眠そうに笑った。','早起きは大変だけど、焼きたての香りで笑顔になる人がいるから頑張れるの。'],
+     ['常連さんの秘密','baito','放課後の購買部。琥珀は常連一人ひとりの好みを、宝物みたいに語ってくれた。','{name}の好みも、私の秘密ノートに書いてあるよ。特別に教えてあげる。'],
+     ['閉店後の蜂蜜色','courtyard','閉店後の中庭。夕日に染まる琥珀の髪が、蜂蜜色に輝いていた。','今日も一日お疲れさま、{name}。明日も美味しいもので、元気を届けるね。']
+   ],
+   joint:['甘いもの同盟','baito','ibara','購買部の前。琥珀と棘薔薇が、新作スイーツを前に真剣な顔をしている。','棘薔薇くんは私の試食係なの。甘いものへの情熱がすごいんだよ。','琥珀の新作は外れがないんだ。{name}も一緒に味見しよう！'],
+   questions:[
+     ['好きなものは？','焼きたてパン、蜂蜜色の夕日、それから常連さんの笑顔だよ。'],
+     ['得意なことは？','人の好みを覚えることと、値段の計算。商人の血が騒ぐの。'],
+     ['苦手なものは？','早起きかな。でも焼きたての香りで、だいたい目が覚めるよ。'],
+     ['棘薔薇のことはどう思ってる？','甘いもの仲間だよ。新作の感想がいつも大げさで、作りがいがあるの。'],
+     ['将来の夢は？','いつか自分のお店を持ちたいな。誰もがほっとできる、温かいお店。'],
+     ['秘密を教えて','常連さんの好みノートがあるの。{name}のページは、ちょっと特別に飾ってあるよ。']]
+  },
+  {id:'tsubasa', name:'響野つばさ', short:'つばさ', reading:'ひびきの つばさ', grade:'2年生', role:'放送部・新聞部',
+   color:'#2e9e8f', initial:'翼', home:'broadcast', salt:431,
+   locations:[['broadcast',.58],['courtyard',.24],['baito',.18]],
+   favorites:['poster','giftbox','sweets','perfume'], effectStat:'popularity', effectLabel:'人気',
+   profile:'元気で早口。噂に詳しいが秘密は守る。',
+   giftLine:'おっ、プレゼント！ ありがとう{name}。これは記事にはしないけど、心には刻んでおくね。',
+   giftFavLine:'これ、私の好みドンピシャじゃん！ 情報屋の私が言うんだから間違いない、{name}は分かってるね。',
+   encounters:[
+     ['放送室。つばさがヘッドホンを首に掛け、原稿を早口で読み上げている。','{name}、ちょうどいいところに来たね。今日の学園ニュース、聞いていく？','本当の声を届けるのが、私の仕事だよ。'],
+     ['つばさがメモ帳を手に、廊下を駆け抜けていく。','創立祭の取材で大忙しなの。でも、人の秘密は記事にしないのが私のルール。','噂と事実は、ちゃんと分けるんだ。'],
+     ['中庭でつばさが空を見上げ、風の音を聞いている。','放送の声が遠くまで届く日は、なんだか嬉しいんだ。','{name}の頑張りも、埋もれさせないからね。']
+   ],
+   events:[
+     ['昼の放送ジャック','broadcast','昼の放送。つばさが原稿を差し替え、学園中を笑顔にする放送を始めた。','規則も大事だけど、届けたい声があるときは一歩踏み出すんだ。'],
+     ['記事にしない話','courtyard','中庭のベンチ。つばさはメモ帳を閉じ、静かに本音を話してくれた。','記事にしない話を聞いてくれる人って、貴重なんだ。ありがとう、{name}。'],
+     ['翼の届く場所','rooftop','屋上の風。つばさは空へ手を伸ばし、大きな声で笑った。','私の声が届く場所まで、翼を広げていくよ。{name}、見ていてね。']
+   ],
+   joint:['実況席の二人','broadcast','ibara','放送室。つばさが棘薔薇の舞台宣伝原稿を読み上げ、棘薔薇が満足そうに頷いている。','棘薔薇くんの舞台は、実況しがいがあるんだよね。','つばさの声は、ボクの舞台を学園中に届けてくれる。感謝しているよ。'],
+   questions:[
+     ['好きなものは？','風の音、放送室のマイク、それから誰かの本当の声だよ。'],
+     ['得意なことは？','取材と実況。学園の噂ならだいたい知ってるけど、秘密は守るよ。'],
+     ['苦手なものは？','じっとしていることかな。翼があるのに、止まれないんだ。'],
+     ['詩織と棘薔薇のことはどう思ってる？','喧嘩ばかりだけど、本当は互いを認めてる。実況してるとよく分かるよ。'],
+     ['将来の夢は？','いつか大きな放送局で、誰かの頑張りを全国に届けたいな。'],
+     ['秘密を教えて','取材ノートに、記事にしない話専用のページがあるの。{name}のことも書いてあるよ。']]
+  },
+  {id:'hotaru', name:'月城蛍', short:'蛍', reading:'つきしろ ほたる', grade:'1年生', role:'図書委員',
+   color:'#7a6fb0', initial:'蛍', home:'library', salt:443,
+   locations:[['library',.76],['rooftop',.24]],
+   favorites:['reference','letter','pen','tea'], effectStat:'knowledge', effectLabel:'知識',
+   profile:'眠そうな読書家。本の話になると饒舌。',
+   giftLine:'……ありがとう、大切にします。{name}先輩の気持ち、栞みたいに挟んでおきますね。',
+   giftFavLine:'これ、欲しかったものです。……嬉しいです。今日は眠気が吹き飛びました。',
+   encounters:[
+     ['図書室の奥。蛍が古い本を抱え、眠そうにページをめくっている。','……{name}先輩、この本の続きが気になって、昨夜は眠れませんでした。','物語の続きを守るのが、図書委員の仕事です。'],
+     ['蛍が書架の間で、静かに本を並べ直している。','本は、置く場所で表情が変わるんです。……ほら、ここが一番落ち着きます。','静かな場所は、心の充電場所です。'],
+     ['屋上の隅。蛍が風にページを押さえながら読書している。','空の下で読むと、物語が少し近くなる気がします。','{name}先輩も、隣でどうぞ。']
+   ],
+   events:[
+     ['貸出カードの名前','library','図書室。蛍が古い貸出カードを見つめ、懐かしそうに微笑んだ。','この名前の先輩、どんな物語を読んだんでしょう。……{name}先輩の名前も、残しておきたいです。'],
+     ['蛍のいる書架','library','閉館間際の図書室。夕日の書架の間で、蛍の瞳が小さく光って見えた。','暗い場所でも、本の明かりがあれば大丈夫です。{name}先輩がいるから、なおさら。'],
+     ['物語の続きは君と','rooftop','屋上の夕空。蛍が読みかけの本を閉じ、こちらを見た。','物語の続きは、{name}先輩と一緒に読みたいです。……だめですか。']
+   ],
+   joint:['読書の好み','library','shiori','図書室。詩織と蛍が、同じ本を前に静かに感想を交わしている。','蛍くんの選書は的確よ。私の好みをよく分かっているわ。','詩織先輩の読解は深いです。……{name}先輩も、ぜひこの本を。'],
+   questions:[
+     ['好きなものは？','古い本、静かな図書室、夕方の書架の匂いです。'],
+     ['得意なことは？','本の推薦です。その人に合う物語、だいたい分かります。'],
+     ['苦手なものは？','朝と、騒がしい場所です。……あと、物語の結末を読むのが少し怖いです。'],
+     ['詩織のことはどう思ってる？','読書の好みが合う先輩です。感想を話す時間が、楽しみなんです。'],
+     ['将来の夢は？','いつか小さな本屋か図書館で、物語を守る仕事がしたいです。'],
+     ['秘密を教えて','読みかけの本の結末を、先に読んでしまうことがあります。……内緒ですよ。']]
+  },
+  {id:'shizuka', name:'楠木静', short:'静', reading:'くすのき しずか', grade:'先生', role:'保健室の先生',
+   color:'#3f7d5a', initial:'静', home:'rest', salt:449,
+   locations:[['rest',.78],['courtyard',.22]],
+   favorites:['tea','perfume','letter','rose'], effectStat:'fatigue', effectLabel:'疲労回復',
+   profile:'穏やかな保健室の先生。無理を見抜く。',
+   giftLine:'まあ、ありがとう。先生への贈り物なんて、嬉しいわ。{name}さんの優しさ、受け取りますね。',
+   giftFavLine:'私の好みを覚えていてくれたのね。……ふふ、先生冥利に尽きるわ。ありがとう、{name}さん。',
+   encounters:[
+     ['保健室。静先生がカルテを閉じ、穏やかに微笑んだ。','{name}さん、顔色は悪くないわね。でも、無理は禁物よ。','休むことは、逃げじゃないのよ。'],
+     ['静先生が窓辺でハーブティーを淹れている。','一杯どうぞ。心と体の声を聞く時間も、大切なの。','詩織さんも棘薔薇くんも、少し休めればいいのだけれど。'],
+     ['中庭で静先生が、薔薇の香りに目を細めている。','外の空気は一番の薬ね。{name}さんも、深呼吸してみて。','頑張る人ほど、休み方が大事なのよ。']
+   ],
+   events:[
+     ['保健室のカーテン','rest','保健室の白いカーテン。静先生は、誰にも言えない悩みも静かに聞いてくれた。','ここでは、弱音を吐いていいのよ。先生は味方だからね。'],
+     ['休む勇気','rest','疲れた顔の生徒を送り出した後、静先生が静かに語った。','休む勇気を持てる人は、長く頑張れるの。{name}さんも覚えておいてね。'],
+     ['静かな約束','courtyard','中庭の木陰。静先生と、卒業までの小さな約束を交わした。','無理をしたら、保健室に来ること。先生との約束よ、{name}さん。']
+   ],
+   joint:['無理をする二人','rest','shiori','保健室。静先生が詩織の顔色を見て、優しく首を振った。','詩織さん、今日は少し休みましょう。{name}さんも心配していますよ。','……先生に言われると、反論できないわね。分かったわ、少し休む。'],
+   questions:[
+     ['好きなものは？','ハーブティー、窓辺の光、それから生徒たちの元気な声かしら。'],
+     ['得意なことは？','人の無理を見抜くこと。顔色と声で、だいたい分かるの。'],
+     ['苦手なものは？','自分の休みを後回しにすることかしら。先生も人間だからね。'],
+     ['詩織と棘薔薇のことはどう思ってる？','二人とも頑張り屋さんで、心配になるの。{name}さんが支えてくれて、助かっているわ。'],
+     ['将来の夢は？','この保健室が、誰にとっても安心できる場所であり続けることね。'],
+     ['秘密を教えて','保健室の棚に、生徒へのご褒美のお菓子を隠してあるの。内緒よ。']]
+  }
+];
+var NEW_CHARACTER_MAP = {};
+NEW_CHARACTERS.forEach(function(c){
+  c.image = 'images/characters/' + c.id + '.webp';
+  c.miniImage = 'images/characters/' + c.id + '_mini.webp';
+  NEW_CHARACTER_MAP[c.id] = c;
+  EFFECT_LABELS['aff_' + c.id] = c.short + 'の好感度';
+});
+var NPC_IMAGE_OK = {};
+function npcById(id){ return NEW_CHARACTER_MAP[id] || null; }
+function npcAff(id){ return (S && S.npcAff && typeof S.npcAff[id] === 'number') ? S.npcAff[id] : 0; }
+function npcStageTier(id){ var v = npcAff(id); return v >= 75 ? 3 : v >= 45 ? 2 : v >= 20 ? 1 : 0; }
+function npcPortraitHtml(c, cls){
+  if(NPC_IMAGE_OK[c.id]) return '<img class="'+(cls||'')+'" src="'+c.image+'" alt="'+c.name+'">';
+  return '<span class="npc-placeholder '+(cls||'')+'" style="--npc-color:'+c.color+'" role="img" aria-label="'+c.name+'">'
+    + '<span class="npc-placeholder-initial">'+c.initial+'</span>'
+    + '<span class="npc-placeholder-role">'+c.role+'</span></span>';
+}
+function npcMiniHtml(c){
+  if(NPC_IMAGE_OK[c.id+'_mini']) return '<img src="'+c.miniImage+'" alt="'+c.name+'">';
+  if(NPC_IMAGE_OK[c.id]) return '<img src="'+c.image+'" alt="'+c.name+'">';
+  return '<span class="mini-placeholder" style="--npc-color:'+c.color+'">'+c.initial+'</span>';
+}
+function probeNpcImages(){
+  if(typeof Image === 'undefined') return;
+  NEW_CHARACTERS.forEach(function(c){
+    [[c.id,c.image],[c.id+'_mini',c.miniImage]].forEach(function(pair){
+      var img = new Image();
+      img.onload = function(){
+        NPC_IMAGE_OK[pair[0]] = true;
+        if(S && document.querySelector('#screen-home.active')){ renderMap(); renderNpcAffection(); }
+      };
+      img.src = pair[1];
+    });
+  });
+}
+function npcLocations(day){
+  var out = {};
+  NEW_CHARACTERS.forEach(function(c){
+    out[c.id] = pickWeighted(c.locations, seededRand(day, c.salt + ((S && S.loop) ? S.loop * 17 : 0)));
+  });
+  return out;
+}
+function npcPresenceAt(actionId){
+  var locs = npcLocations(S.day);
+  return NEW_CHARACTERS.filter(function(c){ return locs[c.id] === actionId; });
+}
+function npcEffectFor(c){
+  var tier = npcStageTier(c.id);
+  if(tier === 0) return {};
+  var amount = tier >= 3 ? 2 : 1;
+  var eff = {};
+  if(c.id === 'yukino'){ eff.thinking = amount; eff.study = 1; }
+  else if(c.id === 'rin'){ eff.art = amount; eff.popularity = amount; }
+  else if(c.id === 'kohaku'){ eff.popularity = amount; eff.fatigue = -4 * amount; }
+  else if(c.id === 'tsubasa'){ eff.popularity = amount + 1; }
+  else if(c.id === 'hotaru'){ eff.knowledge = amount + 1; }
+  else if(c.id === 'shizuka'){ eff.fatigue = -6 * amount; }
+  return eff;
+}
+function LC(id, text, sExpr, iExpr){
+  return {who:id, npc:id, s:sExpr||null, i:iExpr||null, text:text};
+}
+function npcChoiceLine(c, text, options){
+  return {who:'narr', npc:c.id, s:null, i:null, text:text, choice:options};
+}
+function npcEncounterLines(c){
+  var pat = c.encounters[Math.floor(seededRand(S.day, c.salt + 7) * c.encounters.length) % c.encounters.length];
+  var affKey = 'aff_' + c.id;
+  var e1 = {}; e1[affKey] = 3;
+  var e2 = {}; e2[affKey] = 2;
+  var e3 = {}; e3[affKey] = 1;
+  if(c.effectStat !== 'fatigue') e1[c.effectStat] = 2; else e1.fatigue = -8;
+  var lines = [LN(pat[0]), LC(c.id, pat[1])];
+  if(c.id === 'tsubasa' && npcAff(c.id) >= 45 && S.day < TOTAL_DAYS){
+    var tomorrow = charLocations(S.day + 1);
+    lines.push(LC(c.id, '情報屋からの特別便だよ。明日、詩織は「' + MAP_SPOTS[tomorrow.shiori].label
+      + '」、棘薔薇は「' + MAP_SPOTS[tomorrow.ibara].label + '」にいるみたい。内緒だよ、{name}。'));
+  }
+  if(c.id === 'hotaru' && npcAff(c.id) >= 45){
+    lines.push(LC(c.id, '今日のおすすめは、この本です。{name}先輩の心に、きっと残ります。'));
+  }
+  lines.push(npcChoiceLine(c, c.short + 'と話している。どう返す？', [
+    {label:'「' + pat[2] + '」に頷く', effects:e1, lines:[LC(c.id, '……ふふ、ありがとう、{name}。話せてよかった。')]},
+    {label:'今日の予定を話す', effects:e2, lines:[LC(c.id, 'そうなんだ。{name}の学園生活、応援しているよ。')]},
+    {label:'また会おうと約束する', effects:e3, lines:[LC(c.id, 'うん、またここで会おうね、{name}。')]}
+  ]));
+  return lines;
+}
+function buildNpcAffectionEvents(){
+  var stages = ['acquaintance','friend','best'];
+  NEW_CHARACTERS.forEach(function(c){
+    AFFECTION_EVENTS[c.id] = c.events.map(function(ev, idx){
+      return {id:c.id + '_' + stages[idx], stage:stages[idx], title:ev[0], bg:ev[1],
+        build:function(){
+          var affKey = 'aff_' + c.id;
+          var e1 = {}; e1[affKey] = 3;
+          var e2 = {}; e2[affKey] = 2;
+          var e3 = {}; e3[affKey] = 1;
+          if(c.effectStat !== 'fatigue') e1[c.effectStat] = 2; else e1.fatigue = -10;
+          var first = LN(ev[2]); first.icon = 'affection'; first.iconAlt = '好感度イベント';
+          return [first, LC(c.id, ev[3]),
+            npcChoiceLine(c, c.short + 'がこちらを見ている。どう返す？', [
+              {label:'「ありがとう。僕も同じ気持ちだよ」', effects:e1,
+               lines:[LC(c.id, '……{name}。その言葉、大切にしますね。')]},
+              {label:'「これからもよろしくね」', effects:e2,
+               lines:[LC(c.id, 'うん、こちらこそ。これからも一緒に過ごそうね、{name}。')]},
+              {label:'照れて目を逸らす', effects:e3,
+               lines:[LC(c.id, 'ふふ、照れてる？ ……可愛いところもあるんだね、{name}。')]}
+            ])];
+        }};
+    });
+    AFFECTION_EVENTS[c.id].push({
+      id:c.id + '_joint', stage:'friend', title:c.joint[0], bg:c.joint[1], joint:true,
+      build:function(){
+        var affKey = 'aff_' + c.id;
+        var partner = c.joint[2];
+        var e1 = {}; e1[affKey] = 3; e1.bond = 3;
+        var e2 = {}; e2[affKey] = 2; e2[partner === 'shiori' ? 'affS' : 'affI'] = 2;
+        var first = LN(c.joint[3],
+          partner === 'shiori' ? 'normal' : null,
+          partner === 'ibara' ? 'normal' : null);
+        first.icon = 'affection'; first.iconAlt = '合同イベント';
+        return [first,
+          partner === 'shiori' ? LS('normal', c.joint[4]) : LI('normal', c.joint[4]),
+          LC(c.id, c.joint[5],
+            partner === 'shiori' ? 'normal' : null,
+            partner === 'ibara' ? 'normal' : null),
+          npcChoiceLine(c, '2人の間に、温かい空気が流れている。どう声をかける？', [
+            {label:'「2人とも、いいコンビだね」', effects:e1,
+             lines:[LC(c.id, 'ふふ、{name}にそう言われると嬉しいな。')]},
+            {label:'「創立祭も一緒に頑張ろう」', effects:e2,
+             lines:[partner === 'shiori'
+               ? LS('smile','ええ、約束よ、{name}。みんなで最高の創立祭にしましょう。')
+               : LI('kime','Oh Beautiful!!!! 約束だよ、{name}。最高の創立祭にしようね！')]}
+          ])];
+      }});
+  });
+}
+
 var ACTIONS = [
   {id:'council', place:'生徒会室', who:'詩織と書類処理', effectText:'知識+6 ／ 思考+8 ／ 詩織の好感度+5 ／ 疲労+14',
    effects:{knowledge:6,thinking:8,affS:5,fatigue:14}},
@@ -69,10 +369,13 @@ function pickWeighted(pairs, r){
   return pairs[pairs.length-1][0];
 }
 function charLocations(day){
-  return {
+  var loc = {
     shiori: pickWeighted([['council',.35],['library',.35],['rooftop',.10],['baito',.10],['broadcast',.10]], seededRand(day,1)),
     ibara:  pickWeighted([['theatre',.35],['courtyard',.35],['rooftop',.10],['baito',.10],['broadcast',.10]], seededRand(day,5))
   };
+  var npcLoc = npcLocations(day);
+  NEW_CHARACTERS.forEach(function(c){ loc[c.id] = npcLoc[c.id]; });
+  return loc;
 }
 var selectedPlace = null;
 
@@ -146,6 +449,25 @@ function modifiedEffects(action){
     if(action.id === 'courtyard'){ eff.affI = (eff.affI||0)+1; }
     if(action.id === 'rooftop'){ eff.fatigue = (eff.fatigue||0)-4; }
   }
+  /* 新キャラとの仲良しボーナス（小さめ） */
+  if(npcAff('yukino') >= 45 && (action.id === 'council' || action.id === 'library')){
+    eff.thinking = (eff.thinking||0) + (npcAff('yukino') >= 75 ? 2 : 1);
+  }
+  if(npcAff('rin') >= 45 && action.id === 'theatre'){
+    eff.art = (eff.art||0) + (npcAff('rin') >= 75 ? 2 : 1);
+  }
+  if(npcAff('kohaku') >= 45 && action.id === 'baito'){
+    eff.coin = (eff.coin||0) + (npcAff('kohaku') >= 75 ? 60 : 30);
+  }
+  if(npcAff('tsubasa') >= 45 && action.id === 'broadcast'){
+    eff.popularity = (eff.popularity||0) + (npcAff('tsubasa') >= 75 ? 3 : 2);
+  }
+  if(npcAff('hotaru') >= 45 && action.id === 'library'){
+    eff.knowledge = (eff.knowledge||0) + (npcAff('hotaru') >= 75 ? 3 : 2);
+  }
+  if(npcAff('shizuka') >= 45 && action.id === 'rest'){
+    eff.fatigue = (eff.fatigue||0) - (npcAff('shizuka') >= 75 ? 20 : 10);
+  }
   return eff;
 }
 function effectTextFor(action){
@@ -161,10 +483,10 @@ function effectTextFor(action){
 }
 
 var ITEMS = [
-  {id:'sweets', icon:'item_sweets', name:'甘いお菓子詰め合わせ', price:120, desc:'棘薔薇へのプレゼントに。好感度+9',
-   type:'gift', target:'ibara', effects:{affI:9}},
-  {id:'tea', icon:'item_tea', name:'高級紅茶', price:120, desc:'詩織へのプレゼントに。好感度+9',
-   type:'gift', target:'shiori', effects:{affS:9}},
+  {id:'sweets', icon:'item_sweets', name:'甘いお菓子詰め合わせ', price:120, desc:'甘いもの好きへのプレゼントに。好みだと好感度が大きく上がる',
+   type:'gift', target:'either', effects:{}, giftAmounts:{shiori:7, ibara:9}},
+  {id:'tea', icon:'item_tea', name:'高級紅茶', price:120, desc:'紅茶好きへのプレゼントに。好みだと好感度が大きく上がる',
+   type:'gift', target:'either', effects:{}, giftAmounts:{shiori:9, ibara:7}},
   {id:'rose', icon:'item_bouquet', name:'薔薇の花束', price:500, desc:'どちらかへプレゼント。好感度+14 ／ 絆+4',
    type:'gift', target:'either', effects:{bond:4}, giftAmount:14},
   {id:'drink', icon:'item_drink', name:'疲労回復ドリンク', price:150, desc:'飲むと疲労-45',
@@ -202,7 +524,7 @@ var collectionReturnTo = 'title';
 
 function defaultMeta(){ return {collection:{}, loops:0, memoryPoints:0, affEventsSeen:{},
   memories:[], achievements:{}, questionsSeen:{}, soundOn:true,
-  counters:{gifts:0, sleepLessons:0, dates:0, randomEvents:0, quizWins:0}}; }
+  counters:{gifts:0, sleepLessons:0, dates:0, randomEvents:0, quizWins:0, npcGifts:0, npcEncounters:0}}; }
 function normalizeMeta(m){
   if(!m || typeof m !== 'object') return defaultMeta();
   if(!m.collection) m.collection = {};
@@ -214,7 +536,7 @@ function normalizeMeta(m){
   if(!m.questionsSeen) m.questionsSeen = {};
   if(typeof m.soundOn !== 'boolean') m.soundOn = true;
   if(!m.counters) m.counters = {};
-  ['gifts','sleepLessons','dates','randomEvents','quizWins'].forEach(function(k){
+  ['gifts','sleepLessons','dates','randomEvents','quizWins','npcGifts','npcEncounters'].forEach(function(k){
     if(typeof m.counters[k] !== 'number') m.counters[k] = 0;
   });
   return m;
@@ -251,6 +573,15 @@ function normalizeState(s){
   if(typeof s.lastRandomId !== 'string') s.lastRandomId = '';
   if(typeof s.innerEventDay !== 'number') s.innerEventDay = 0;
   if(typeof s.innerEventChar !== 'string') s.innerEventChar = '';
+  if(!s.npcAff) s.npcAff = {};
+  NEW_CHARACTERS.forEach(function(c){
+    if(typeof s.npcAff[c.id] !== 'number') s.npcAff[c.id] = 0;
+    s.npcAff[c.id] = clamp(s.npcAff[c.id], 0, 100);
+  });
+  if(!s.npcMetToday) s.npcMetToday = {};
+  NEW_CHARACTERS.forEach(function(c){
+    if(typeof s.npcMetToday[c.id] !== 'boolean') s.npcMetToday[c.id] = false;
+  });
   return s;
 }
 function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(M)); }catch(e){} }
@@ -296,6 +627,9 @@ function newGame(name){
     lastRandomId: '',
     innerEventDay: 0,
     innerEventChar: '',
+    npcAff: {yukino:Math.floor(b.aff/2), rin:Math.floor(b.aff/2), kohaku:Math.floor(b.aff/2),
+             tsubasa:Math.floor(b.aff/2), hotaru:Math.floor(b.aff/2), shizuka:Math.floor(b.aff/2)},
+    npcMetToday: {yukino:false, rin:false, kohaku:false, tsubasa:false, hotaru:false, shizuka:false},
     loop: (M.loops||0) + 1,
     finished: false
   };
@@ -350,11 +684,16 @@ function applyEffects(effects, tired){
     else if(key === 'affS'){ S.aff.shiori = clamp(S.aff.shiori + applied, 0, 100); }
     else if(key === 'affI'){ S.aff.ibara = clamp(S.aff.ibara + applied, 0, 100); }
     else if(key === 'bond'){ S.bond = clamp(S.bond + applied, 0, 100); }
+    else if(key.indexOf('aff_') === 0){
+      var npcId = key.slice(4);
+      normalizeState(S);
+      S.npcAff[npcId] = clamp((S.npcAff[npcId] || 0) + applied, 0, 100);
+    }
     else if(key === 'study'){ S.studyPoints = clamp((S.studyPoints||0) + applied, 0, 20); }
     else { S.stats[key] = Math.max(0, S.stats[key] + applied); }
     chips.push({label:EFFECT_LABELS[key] + (applied>=0?'+':'') + applied, minus:applied<0});
   }
-  if(effects.affS > 0 || effects.affI > 0) sfx('affection');
+  if(effects.affS > 0 || effects.affI > 0 || Object.keys(effects).some(function(k){ return k.indexOf('aff_')===0 && effects[k]>0; })) sfx('affection');
   if(effects.coin > 0) sfx('coin');
   checkAchievements();
   return chips;
@@ -368,7 +707,7 @@ function renderTitle(){
   if(M.loops > 0) parts.push((M.loops+1)+'周目に挑戦中');
   if(M.memoryPoints > 0) parts.push('思い出ポイント '+M.memoryPoints);
   var unlocked = Object.keys(M.collection).length;
-  if(unlocked > 0) parts.push('エンディング '+unlocked+'／8 解放');
+  if(unlocked > 0) parts.push('エンディング '+unlocked+'／'+ENDINGS.length+' 解放');
   $('title-meta').textContent = parts.join('　✧　');
 }
 function renderCalendar(){
@@ -388,7 +727,17 @@ function renderCalendar(){
 }
 function presenceAt(actionId){
   var loc = charLocations(S.day);
-  return {shiori: loc.shiori === actionId, ibara: loc.ibara === actionId, loc: loc};
+  return {shiori: loc.shiori === actionId, ibara: loc.ibara === actionId, loc: loc,
+          npcs: NEW_CHARACTERS.filter(function(c){ return loc[c.id] === actionId; })};
+}
+function presenceBadgesHtml(pres, bonus){
+  var html = '';
+  if(pres.shiori) html += '<span class="presence-badge shiori">詩織がいる'+(bonus?'！ 好感度+2ボーナス':'')+'</span>';
+  if(pres.ibara) html += '<span class="presence-badge ibara">棘薔薇がいる'+(bonus?'！ 好感度+2ボーナス':'')+'</span>';
+  (pres.npcs || []).forEach(function(c){
+    html += '<span class="presence-badge npc" style="background:'+c.color+'">'+c.short+'がいる'+(bonus?'！ 好感度+2ボーナス':'')+'</span>';
+  });
+  return html;
 }
 function renderMap(){
   var loc = charLocations(S.day);
@@ -398,6 +747,7 @@ function renderMap(){
     var here = [];
     if(loc.shiori === a.id) here.push('詩織');
     if(loc.ibara === a.id) here.push('棘薔薇');
+    NEW_CHARACTERS.forEach(function(c){ if(loc[c.id] === a.id) here.push(c.short); });
     pins += '<button class="map-pin'+(selectedPlace===a.id?' selected':'')+'" data-place="'+a.id+'"'
           + ' style="left:'+spot.x+'%;top:'+spot.y+'%"'
           + ' aria-label="'+spot.label+(here.length?'（'+here.join('・')+'がいる）':'')+'">'
@@ -409,15 +759,31 @@ function renderMap(){
     pin.addEventListener('click', function(){ selectPlace(pin.getAttribute('data-place')); });
   });
   var chars = '';
+  var slotBySpot = {};
+  function nextSlot(spotId){
+    slotBySpot[spotId] = (slotBySpot[spotId] || 0) + 1;
+    return slotBySpot[spotId] - 1;
+  }
   [['shiori','詩織','images/shiori_normal.webp'],['ibara','棘薔薇','images/ibara_normal.webp']].forEach(function(c){
     var spot = MAP_SPOTS[loc[c[0]]];
-    var same = loc.shiori === loc.ibara;
-    var dx = same ? (c[0]==='shiori' ? -40 : 40) : 34;
-    if(spot.x > 72 && !same) dx = -34;
+    var slot = nextSlot(loc[c[0]]);
+    var dx = 34 + slot * 30;
+    if(spot.x > 72) dx = -34 - slot * 30;
     chars += '<div class="mini-char mini-'+c[0]+'" style="left:calc('+spot.x+'% + '+dx+'px);top:calc('+spot.y+'% + '+(spot.y<22?20:-13)+'px)"'
            + ' title="'+c[1]+'は'+spot.label+'にいる">'
            + '<span class="mini-bob"><img src="'+c[2]+'" alt="'+c[1]+'"></span>'
            + '<span class="mini-name">'+c[1]+'</span></div>';
+  });
+  NEW_CHARACTERS.forEach(function(c, idx){
+    var spot = MAP_SPOTS[loc[c.id]];
+    var slot = nextSlot(loc[c.id]);
+    var dx = (spot.x > 72 ? -34 : 34) + (spot.x > 72 ? -1 : 1) * slot * 30;
+    var dy = (spot.y < 22 ? 20 : -13) + (slot >= 3 ? 34 : 0);
+    if(slot >= 3) dx = (spot.x > 72 ? -34 : 34) + (spot.x > 72 ? -1 : 1) * (slot - 3) * 30;
+    chars += '<div class="mini-char mini-npc" style="left:calc('+spot.x+'% + '+dx+'px);top:calc('+spot.y+'% + '+dy+'px)"'
+           + ' title="'+c.name+'は'+spot.label+'にいる">'
+           + '<span class="mini-bob" style="animation-delay:'+(idx*0.18)+'s">'+npcMiniHtml(c)+'</span>'
+           + '<span class="mini-name" style="background:'+c.color+'">'+c.short+'</span></div>';
   });
   $('map-chars').innerHTML = chars;
 }
@@ -428,9 +794,7 @@ function selectPlace(id){
   if(!action) return;
   var spot = MAP_SPOTS[id];
   var pres = presenceAt(id);
-  var presHtml = '';
-  if(pres.shiori) presHtml += '<span class="presence-badge shiori">詩織がいる！ 好感度+2ボーナス</span>';
-  if(pres.ibara)  presHtml += '<span class="presence-badge ibara">棘薔薇がいる！ 好感度+2ボーナス</span>';
+  var presHtml = presenceBadgesHtml(pres, true);
   if(!presHtml) presHtml = '<span class="presence-none">今は誰もいないようだ</span>';
   var cantAfford = action.cost && S.coin < action.cost;
   var detail = $('place-detail');
@@ -530,6 +894,7 @@ function renderHome(){
 
   renderGoalLine();
   renderInner();
+  renderNpcAffection();
   renderDateBox();
 
   selectedPlace = null;
@@ -541,9 +906,7 @@ function renderHome(){
     var disabled = (a.cost && S.coin < a.cost) ? ' disabled' : '';
     var costNote = (a.cost && S.coin < a.cost) ? '（コイン不足）' : '';
     var pres = presenceAt(a.id);
-    var presBadge = '';
-    if(pres.shiori) presBadge += '<span class="presence-badge shiori">詩織がいる</span>';
-    if(pres.ibara)  presBadge += '<span class="presence-badge ibara">棘薔薇がいる</span>';
+    var presBadge = presenceBadgesHtml(pres, false);
     list += '<button class="action-card'+(a.wide?' wide':'')+(a.id==='rooftop'?' rooftop':'')
           + '" data-action="'+a.id+'"'+disabled+'>'
           + '<img class="icon icon-action" src="images/icons/'+a.id+'.webp" alt="'+a.place+'">'
@@ -557,6 +920,24 @@ function renderHome(){
   cards.forEach(function(card){
     card.addEventListener('click', function(){ chooseAction(card.getAttribute('data-action')); });
   });
+}
+function renderNpcAffection(){
+  var el = $('npc-affection-list');
+  if(!el || !S) return;
+  normalizeState(S);
+  var loc = charLocations(S.day);
+  el.innerHTML = NEW_CHARACTERS.map(function(c){
+    var v = npcAff(c.id);
+    var spot = MAP_SPOTS[loc[c.id]];
+    return '<div class="npc-card" style="--npc-color:'+c.color+'">'
+      + npcPortraitHtml(c, 'npc-card-portrait')
+      + '<div class="npc-card-main">'
+      + '<div class="npc-card-name">'+c.name+'<span class="npc-card-role">'+c.grade+'・'+c.role+'</span></div>'
+      + '<div class="npc-card-meta">'+affStage(v)+' ／ 今日は'+spot.label+' ／ '+c.profile+'</div>'
+      + '<div class="bar bar-aff"><div class="bar-fill npc-fill" style="width:'+v+'%;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.20) 0 6px,transparent 6px 12px),linear-gradient(90deg,'+c.color+','+c.color+')"></div></div>'
+      + '<div class="affection-value">'+v+'／100</div>'
+      + '</div></div>';
+  }).join('');
 }
 function goHome(){ renderHome(); showScreen('home'); }
 
@@ -687,6 +1068,7 @@ function renderDialogLine(){
   var line = dialogQueue[dialogIndex];
   if(line.bg) applyDialogBg(line.bg);
   var imgL = $('dialog-img-left'), imgR = $('dialog-img-right'), cg = $('dialog-cg');
+  var npcPortrait = $('dialog-npc-portrait');
   var nameEl = $('dialog-name'), textEl = $('dialog-text');
   var choicesEl = $('dialog-choices'), nextBtn = $('dialog-next'), effEl = $('dialog-effects');
   var dialogIcon = $('dialog-icon');
@@ -703,8 +1085,13 @@ function renderDialogLine(){
   if(line.choice){
     nameEl.textContent = '';
     nameEl.className = 'dialog-name';
+    nameEl.style.color = '';
     textEl.textContent = line.text || 'どうする？';
     imgL.hidden = !line.s; imgR.hidden = !line.i; cg.hidden = true;
+    if(line.npc && npcById(line.npc)){
+      npcPortrait.hidden = false;
+      npcPortrait.innerHTML = npcPortraitHtml(npcById(line.npc), 'dialog-npc-img');
+    }else npcPortrait.hidden = true;
     if(line.s) imgL.src = CHAR_IMAGES.shiori[line.s];
     if(line.i) imgR.src = CHAR_IMAGES.ibara[line.i];
     imgL.className = 'dialog-char dialog-char-left';
@@ -733,18 +1120,28 @@ function renderDialogLine(){
 
   if(line.cg){
     cg.src = 'images/'+line.cg+'.webp';
-    cg.hidden = false; imgL.hidden = true; imgR.hidden = true;
+    cg.hidden = false; imgL.hidden = true; imgR.hidden = true; npcPortrait.hidden = true;
   }else{
     cg.hidden = true;
     imgL.hidden = !line.s; imgR.hidden = !line.i;
+    if(line.npc && npcById(line.npc)){
+      npcPortrait.hidden = false;
+      npcPortrait.innerHTML = npcPortraitHtml(npcById(line.npc), 'dialog-npc-img');
+    }else npcPortrait.hidden = true;
     if(line.s) imgL.src = CHAR_IMAGES.shiori[line.s];
     if(line.i) imgR.src = CHAR_IMAGES.ibara[line.i];
     imgL.className = 'dialog-char dialog-char-left' + (line.who==='ibara' ? ' dim' : '');
     imgR.className = 'dialog-char dialog-char-right' + (line.who==='shiori' ? ' dim' : '');
   }
 
+  nameEl.style.color = '';
   if(line.who === 'shiori'){ nameEl.textContent = '西園寺詩織'; nameEl.className = 'dialog-name shiori'; }
   else if(line.who === 'ibara'){ nameEl.textContent = '華園棘薔薇'; nameEl.className = 'dialog-name ibara'; }
+  else if(npcById(line.who)){
+    nameEl.textContent = npcById(line.who).name;
+    nameEl.className = 'dialog-name npc';
+    nameEl.style.color = npcById(line.who).color;
+  }
   else if(line.who === 'player'){ nameEl.textContent = S ? S.name : '転入生'; nameEl.className = 'dialog-name'; }
   else { nameEl.textContent = ''; nameEl.className = 'dialog-name'; }
 
@@ -1061,11 +1458,12 @@ var AFFECTION_EVENTS = {
     ];}}
   ]
 };
+buildNpcAffectionEvents();
 function allAffectionEvents(){
   var list = [];
   Object.keys(AFFECTION_EVENTS).forEach(function(charId){
     AFFECTION_EVENTS[charId].forEach(function(ev){
-      list.push({id:ev.id, char:charId, stage:ev.stage, title:ev.title, bg:ev.bg, build:ev.build});
+      list.push({id:ev.id, char:charId, stage:ev.stage, title:ev.title, bg:ev.bg, build:ev.build, joint:!!ev.joint});
     });
   });
   return list;
@@ -1086,7 +1484,7 @@ function queueAffectionEvents(){
   normalizeState(S);
   allAffectionEvents().forEach(function(ev){
     var threshold = stageDef(ev.stage).threshold;
-    if((S.aff[ev.char]||0) >= threshold && !S.affEventsSeen[ev.id]
+    if(((ev.char==='shiori'||ev.char==='ibara') ? (S.aff[ev.char]||0) : npcAff(ev.char)) >= threshold && !S.affEventsSeen[ev.id]
        && S.affEventQueue.indexOf(ev.id) < 0){
       S.affEventQueue.push(ev.id);
     }
@@ -1109,7 +1507,8 @@ function runAffectionEvents(done, budget){
   sfx('event');
   var evLines = ev.build();
   addMemory('affection', ev.title,
-    (ev.char==='shiori'?'西園寺詩織':'華園棘薔薇')+'との好感度イベント「'+ev.title+'」',
+    (ev.char==='shiori'?'西園寺詩織':ev.char==='ibara'?'華園棘薔薇':(npcById(ev.char)?npcById(ev.char).name:ev.char))
+      +'との'+(ev.joint?'合同イベント':'好感度イベント')+'「'+ev.title+'」',
     linesToText(evLines));
   playDialog(evLines, function(){
     runAffectionEvents(done, (budget == null ? null : budget - 1));
@@ -1261,6 +1660,17 @@ function dailyChoiceFor(actionId, pres, shioriEncounter){
 }
 /* プレゼントへの一言選択肢 */
 function giftChoiceLine(item, target){
+  var npc = npcById(target);
+  if(npc){
+    var e1 = {}; e1['aff_' + npc.id] = 2;
+    var e2 = {}; e2['aff_' + npc.id] = 1;
+    return npcChoiceLine(npc, npc.short+'が嬉しそうにこちらを見ている。どう声をかける？', [
+      {label:'「'+npc.short+'に似合うと思って選んだよ」', effects:e1,
+       lines:[LC(npc.id, '……{name}。その言葉まで含めて、最高の贈り物だね。')]},
+      {label:'「喜んでもらえてよかった」', effects:e2,
+       lines:[LC(npc.id, 'うん、とっても嬉しいよ。ありがとう、{name}。')]}
+    ]);
+  }
   if(item.id === 'sweets') return choiceLine('棘薔薇がお菓子を抱えて嬉しそうだ。どう声をかける？',null,'kime',[
     {label:'「一緒に食べよう」', effects:{affI:2, fatigue:-5}, lines:[
       LI('kime','Oh Beautiful!!!! 甘いものは分け合うと、もっと甘くなるんだよ、{name}。')]},
@@ -1423,8 +1833,8 @@ function lessonLines(){
   }
   var seriousEff = {};
   for(var k in subj.serious) seriousEff[k] = subj.serious[k];
-  seriousEff.fatigue = 4; seriousEff.study = 1;
-  var noteEff = {knowledge:1, thinking:1, fatigue:3, study:2};
+  seriousEff.fatigue = 4; seriousEff.study = 1 + (npcAff('yukino') >= 45 ? 1 : 0);
+  var noteEff = {knowledge:1, thinking:1, fatigue:3, study:2 + (npcAff('yukino') >= 45 ? 1 : 0)};
   var sleepEff = {fatigue:-8};
   if((S.studyPoints || 0) > 0) sleepEff.study = -1;
   var sleepLines = [LN(subj.sleepLine)];
@@ -1625,7 +2035,7 @@ function runQuiz(){
 function morning(){
   if(S.day > TOTAL_DAYS) S.day = TOTAL_DAYS;
   renderHome();
-  if(S.day === TOTAL_DAYS){ runAffectionEvents(festivalAndEnding, 6); return; }
+  if(S.day === TOTAL_DAYS){ runAffectionEvents(festivalAndEnding, 30); return; }
   var ev = fixedEvent(S.day);
   if(ev){
     markMet('shiori', 8); markMet('ibara', 8);
@@ -1741,6 +2151,17 @@ function chooseAction(id){
   if(id === 'council' || pres.shiori || shioriEncounter) markMet('shiori', 12);
   if(id === 'theatre' || id === 'courtyard' || pres.ibara) markMet('ibara', 12);
   if(id === 'rooftop'){ markMet('shiori', 10); markMet('ibara', 10); }
+  (pres.npcs || []).forEach(function(c, idx){
+    var bonus = {}; bonus['aff_' + c.id] = 2;
+    var extra = npcEffectFor(c);
+    for(var ek in extra) bonus[ek] = (bonus[ek] || 0) + extra[ek];
+    chips = chips.concat(applyEffects(bonus, tired));
+    markMet(c.id, 10);
+    M.counters.npcEncounters++;
+    if(idx < 2) lines = lines.concat(npcEncounterLines(c));
+    else lines.push(LC(c.id, 'あ、{name}。今日も会えたね。少しだけ話せて嬉しいよ。'));
+  });
+  if((pres.npcs || []).length) saveMeta();
   var dailyChoice = dailyChoiceFor(id, pres, shioriEncounter);
   if(dailyChoice) lines.push(dailyChoice);
   var randomEv = maybeRandomEvent(id);
@@ -1906,14 +2327,40 @@ var ENDINGS = [
    hint:'知識・思考・芸術・人気をすべて100以上に',
    cond:function(){ return S.stats.knowledge>=100 && S.stats.thinking>=100 && S.stats.art>=100 && S.stats.popularity>=100; },
    text:'勉強も、舞台も、宣伝も。何でもできる{name}は、いつしか後輩たちから「先生」と呼ばれるようになった。\n詩織も棘薔薇も、困ったときは{name}を頼る。\nバランスの取れた万能さこそ、最高の才能だった。'},
+  {id:'yukino', title:'雪解けの記録', img:'images/bg/council.webp', mp:12, npc:'yukino',
+   hint:'氷室雪乃の好感度85以上・知識120以上・思考90以上に',
+   cond:function(){ return npcAff('yukino')>=85 && S.stats.knowledge>=120 && S.stats.thinking>=90; },
+   text:'創立祭の記録帳が完成した。最後のページには、雪乃と{name}の名前が並んで記されている。\n「記録に残らない思い出も、たくさんありましたね」\n雪乃の微笑みは、春の雪解けのように静かで温かかった。'},
+  {id:'rin', title:'最後のカーテンコール', img:'images/bg/theatre.webp', mp:12, npc:'rin',
+   hint:'朱雀院燐の好感度85以上・芸術110以上・人気90以上に',
+   cond:function(){ return npcAff('rin')>=85 && S.stats.art>=110 && S.stats.popularity>=90; },
+   text:'創立祭の舞台は大成功だった。卒業を控えた燐先輩が、{name}の手を取って深く一礼する。\n「私の最後の舞台を、一緒に作ってくれてありがとう」\nカーテンコールの拍手は、いつまでも鳴り止まなかった。'},
+  {id:'kohaku', title:'蜂蜜色の模擬店', img:'images/bg/shop.webp', mp:12, npc:'kohaku',
+   hint:'小鳥遊琥珀の好感度85以上・薔薇コイン800枚以上に',
+   cond:function(){ return npcAff('kohaku')>=85 && S.coin>=800; },
+   text:'創立祭の模擬店は大行列だった。琥珀の蜂蜜パンと{name}の接客で、笑顔が次々に生まれていく。\n「{name}と一緒なら、どんなお店も繁盛しちゃうね」\n蜂蜜色の夕日が、二人の未来を照らしていた。'},
+  {id:'tsubasa', title:'翼の届く放送', img:'images/bg/broadcast.webp', mp:12, npc:'tsubasa',
+   hint:'響野つばさの好感度85以上・人気130以上に',
+   cond:function(){ return npcAff('tsubasa')>=85 && S.stats.popularity>=130; },
+   text:'創立祭の実況は、つばさと{name}の名コンビで学園中を沸かせた。\n特集記事の見出しは「転入生と、翼の放送部」。\n「私の声が届く場所まで、一緒に飛んでいこうね、{name}」'},
+  {id:'hotaru', title:'蛍の朗読会', img:'images/bg/library.webp', mp:12, npc:'hotaru',
+   hint:'月城蛍の好感度85以上・知識130以上に',
+   cond:function(){ return npcAff('hotaru')>=85 && S.stats.knowledge>=130; },
+   text:'創立祭の図書室朗読会。蛍の静かな声が、夕日の書架に優しく響いた。\n「物語の続きは、{name}先輩と一緒に読みたいです」\n小さな蛍の光は、確かに{name}の心を照らしていた。'},
+  {id:'shizuka', title:'静かな約束', img:'images/bg/infirmary.webp', mp:12, npc:'shizuka',
+   hint:'楠木静の好感度80以上・詩織と棘薔薇の内面を落ち着かせて創立祭を迎える',
+   cond:function(){ return npcAff('shizuka')>=80 && S.inner && S.inner.pressure<=55 && S.inner.loneliness<=55; },
+   text:'創立祭の保健室は、穏やかな笑顔で溢れていた。静先生が{name}にハーブティーを差し出す。\n「無理をしたら、保健室に来ること。先生との約束よ」\n先生と生徒の距離を守りながら、二人の信頼は静かに育っていく。'},
   {id:'normal', title:'題なき放課後', img:'images/cg_rooftop.webp', mp:6,
    hint:'特別な条件を満たさずに創立祭を迎える',
    cond:function(){ return true; },
    text:'創立祭は無事に終わった。\n大きな栄光はなかったけれど、詩織と棘薔薇と過ごした45日間は、{name}にとってかけがえのない思い出だ。\n題名のない放課後は、まだまだ続いていく。\n次の周回では、もっと輝けるはずだ。'}
 ];
 function determineEnding(){
-  var order = ['both','shiori','ibara','idol','scholar','tycoon','teacher','normal'];
-  if(S.route === 'theatre') order = ['both','ibara','shiori','idol','scholar','tycoon','teacher','normal'];
+  var npcOrder = NEW_CHARACTERS.slice().sort(function(a,b){ return npcAff(b.id) - npcAff(a.id); })
+    .map(function(c){ return c.id; });
+  var order = ['both','shiori','ibara','idol','scholar','tycoon','teacher'].concat(npcOrder, ['normal']);
+  if(S.route === 'theatre') order = ['both','ibara','shiori','idol','scholar','tycoon','teacher'].concat(npcOrder, ['normal']);
   for(var i=0;i<order.length;i++){
     for(var j=0;j<ENDINGS.length;j++){
       if(ENDINGS[j].id === order[i] && ENDINGS[j].cond()) return ENDINGS[j];
@@ -1952,25 +2399,34 @@ function showEnding(){
     + '知識 '+S.stats.knowledge+' ／ 思考 '+S.stats.thinking+' ／ 芸術 '+S.stats.art+' ／ 人気 '+S.stats.popularity+'<br>'
     + '詩織の好感度 '+S.aff.shiori+'（'+affStage(S.aff.shiori)+'） ／ 棘薔薇の好感度 '+S.aff.ibara+'（'+affStage(S.aff.ibara)+'） ／ 絆 '+S.bond+'<br>'
     + '薔薇コイン '+S.coin+'枚<br>'
+    + NEW_CHARACTERS.map(function(c){ return c.short+' '+npcAff(c.id); }).join(' ／ ')+'<br>'
     + (firstTime ? '<b>新しいエンディングを解放！</b><br>' : '')
     + '思い出ポイント +'+ending.mp+'（合計 '+M.memoryPoints+'）― 次の周回の初期ステータスにボーナスが付きます。<br>'
-    + 'エンディングコレクション '+Object.keys(M.collection).length+'／8';
+    + 'エンディングコレクション '+Object.keys(M.collection).length+'／'+ENDINGS.length;
   showScreen('ending');
 }
 
 /* ============ ショップ・アイテム ============ */
+function itemPrice(item){
+  var tier = npcStageTier('kohaku');
+  var rate = tier >= 3 ? 0.85 : tier === 2 ? 0.90 : tier === 1 ? 0.95 : 1;
+  return Math.max(10, Math.round(item.price * rate / 10) * 10);
+}
 function renderShop(){
   $('shop-coin').textContent = S.coin;
   var html = '';
   ITEMS.forEach(function(item){
     var owned = S.items[item.id] || 0;
+    var price = itemPrice(item);
     html += '<div class="shop-item">'
           + '<img class="icon icon-item" src="images/icons/'+(item.icon||(item.type==='gift'?'present':'shop'))+'.webp" alt="'+item.name+'">'
           + '<div class="shop-item-main">'
           + '<div class="shop-item-name">'+item.name+(owned?' <span class="inv-count">×'+owned+'</span>':'')+'</div>'
           + '<div class="shop-item-desc">'+item.desc+'</div></div>'
-          + '<div><div class="shop-price"><img class="icon icon-price" src="images/icons/coin.webp" alt="薔薇コイン">'+item.price+'コイン</div>'
-          + '<button class="btn btn-gold btn-buy" data-buy="'+item.id+'"'+(S.coin<item.price?' disabled':'')+'>買う</button></div></div>';
+          + '<div><div class="shop-price"><img class="icon icon-price" src="images/icons/coin.webp" alt="薔薇コイン">'
+          + (price < item.price ? '<s>'+item.price+'</s> ' : '')+price+'コイン'
+          + (price < item.price ? '<span class="shop-discount">琥珀割引</span>' : '')+'</div>'
+          + '<button class="btn btn-gold btn-buy" data-buy="'+item.id+'"'+(S.coin<price?' disabled':'')+'>買う</button></div></div>';
   });
   $('shop-list').innerHTML = html;
   $('shop-list').querySelectorAll('[data-buy]').forEach(function(b){
@@ -1980,8 +2436,8 @@ function renderShop(){
 function buyItem(id){
   var item = null;
   ITEMS.forEach(function(it){ if(it.id===id) item = it; });
-  if(!item || S.coin < item.price) return;
-  S.coin -= item.price;
+  if(!item || S.coin < itemPrice(item)) return;
+  S.coin -= itemPrice(item);
   S.items[id] = (S.items[id]||0) + 1;
   sfx('coin');
   saveGame();
@@ -2008,8 +2464,13 @@ function renderStatus(){
     ['次の小テスト', (function(){ var n = QUIZ_DAYS.filter(function(d){ return d >= S.day; })[0];
         return n ? n+'日目（あと'+(n-S.day)+'日）' : 'なし（中間・期末のみ）'; })()],
     ['思い出ポイント', (M.memoryPoints||0)+'（次周ボーナス）'],
-    ['エンディング', Object.keys(M.collection).length+'／8 解放']
+    ['エンディング', Object.keys(M.collection).length+'／'+ENDINGS.length+' 解放']
   ];
+  NEW_CHARACTERS.forEach(function(c){
+    var loc = charLocations(S.day);
+    rows.splice(rows.length - 2, 0,
+      [c.name+'の好感度', npcAff(c.id)+'（'+affStage(npcAff(c.id))+'）／ '+c.grade+'・'+c.role+' ／ 今日は'+MAP_SPOTS[loc[c.id]].label]);
+  });
   var rowIcons = {'日付':'calendar','所属ルート':(S.route==='council'?'route_shiori':(S.route==='theatre'?'route_ibara':(S.route==='both'?'route_both':'status'))),
     '知識':'knowledge','思考':'thinking','芸術':'art','人気':'popularity','疲労':'fatigue','薔薇コイン':'coin',
     '詩織の好感度':'affection','棘薔薇の好感度':'affection','2人の絆':'bond','エンディング':'ending',
@@ -2057,8 +2518,13 @@ function renderStatus(){
           + '<div class="inv-item-name">'+item.name+' <span class="inv-count">×'+S.items[item.id]+'</span></div>'
           + '<div class="inv-item-desc">'+item.desc+'</div></div><div>';
     if(item.type === 'gift' && item.target === 'either'){
-      html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">詩織へ</button> '
-            + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">棘薔薇へ</button>';
+      html += '<span class="gift-targets">'
+        + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="shiori">詩織へ</button>'
+        + '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'" data-target="ibara">棘薔薇へ</button>'
+        + NEW_CHARACTERS.map(function(c){
+            return '<button class="btn btn-crimson btn-buy gift-npc-btn" style="background:'+c.color+'" data-use="'+item.id+'" data-target="'+c.id+'">'+c.short+'へ</button>';
+          }).join('')
+        + '</span>';
     }else if(item.type === 'gift'){
       html += '<button class="btn btn-crimson btn-buy" data-use="'+item.id+'"><img class="icon icon-btn-sm" src="images/icons/'+(item.icon||'present')+'.webp" alt="プレゼント">プレゼントする</button>';
     }else{
@@ -2074,6 +2540,12 @@ function renderStatus(){
   });
 }
 function giftLines(item, target){
+  var npc = npcById(target);
+  if(npc){
+    var fav = npc.favorites.indexOf(item.id) >= 0;
+    return [LC(npc.id, item.name+'……？ {name}、私にくれるの？'),
+            LC(npc.id, fav ? npc.giftFavLine : npc.giftLine)];
+  }
   if(item.id === 'sweets') return [
     LI('surprise','えっ、お菓子の詰め合わせ……？ ボクに？'),
     LI('kime','Oh Beautiful!!!! {name}、君はボクの心をよくわかっているね！ ありがとう、大切に食べるよ。')];
@@ -2129,17 +2601,27 @@ function useItem(id, target){
   if(item.type === 'gift'){
     var t = target || item.target;
     M.counters.gifts++;
+    if(npcById(t)) M.counters.npcGifts++;
     markMet(t, 15);
     saveMeta();
     if(item.target === 'either'){
-      effects[t === 'shiori' ? 'affS' : 'affI'] =
-        item.giftAmounts ? item.giftAmounts[t] : item.giftAmount;
+      if(npcById(t)){
+        var baseGift = {sweets:9, tea:9, rose:14, giftbox:10, letter:9, perfume:11, plush:10, pen:10}[item.id] || 8;
+        var favGift = npcById(t).favorites.indexOf(item.id) >= 0;
+        effects['aff_' + t] = favGift ? baseGift + 4 : Math.max(5, baseGift - 2);
+        if(item.id === 'rose') effects.bond = 2;
+      }else{
+        effects[t === 'shiori' ? 'affS' : 'affI'] =
+          item.giftAmounts ? item.giftAmounts[t] : item.giftAmount;
+      }
     }
     lines = giftLines(item, t);
     var giftChoice = giftChoiceLine(item, t);
     if(giftChoice) lines.push(giftChoice);
   }else if(id === 'drink'){
-    lines = [LN('疲労回復ドリンクを飲んだ。体に力が戻ってくる！')];
+    if(npcAff('kohaku') >= 45) effects.fatigue = (effects.fatigue || 0) - (npcAff('kohaku') >= 75 ? 20 : 10);
+    lines = [LN('疲労回復ドリンクを飲んだ。体に力が戻ってくる！'
+      + (npcAff('kohaku') >= 45 ? '琥珀のおすすめの飲み方で、回復量が増えた気がする。' : ''))];
   }else if(id === 'reference'){
     lines = [LN('難関参考書を読み込んだ。知識がぐんぐん吸収されていく。')];
   }else if(id === 'score'){
@@ -2164,12 +2646,14 @@ function useItem(id, target){
 
 /* ============ コレクション ============ */
 function renderCollection(){
-  $('collection-count').textContent = Object.keys(M.collection).length + '／8';
+  $('collection-count').textContent = Object.keys(M.collection).length + '／' + ENDINGS.length;
   var html = '';
   ENDINGS.forEach(function(e){
     var unlocked = !!M.collection[e.id];
     html += '<div class="collection-item'+(unlocked?'':' locked')+'">'
-          + '<img src="'+e.img+'" alt="">'
+          + (e.npc && npcById(e.npc) && !NPC_IMAGE_OK[e.npc]
+              ? npcPortraitHtml(npcById(e.npc), 'collection-npc-portrait')
+              : '<img src="'+e.img+'" alt="">')
           + '<div><div class="collection-badge"><img class="icon icon-row" src="images/icons/ending.webp" alt="エンディング">'+(unlocked?'☆ 解放済み':'？？？ 未解放')+'</div>'
           + '<div class="collection-name">'+(unlocked?e.title:'？？？？？')+'</div>'
           + '<div class="collection-hint">条件ヒント：'+e.hint+'</div></div></div>';
@@ -2179,6 +2663,7 @@ function renderCollection(){
   var seenMeta = (M && M.affEventsSeen) || {};
   var seenSave = (S && S.affEventsSeen) || {};
   var charNames = {shiori:'西園寺詩織', ibara:'華園棘薔薇'};
+  NEW_CHARACTERS.forEach(function(c){ charNames[c.id] = c.name; });
   var events = allAffectionEvents();
   var seenCount = 0;
   var evHtml = '';
@@ -2190,7 +2675,7 @@ function renderCollection(){
           + '<img class="aff-event-icon" src="images/icons/affection.webp" alt="好感度イベント">'
           + '<div><div class="collection-badge">'+(seen?'☆ 解放済み':'？？？ 未解放')+'</div>'
           + '<div class="collection-name">'+ev.title+'</div>'
-          + '<div class="collection-hint">'+(charNames[ev.char]||ev.char)+'の好感度が'+stage.threshold+'（'+stage.label+'）に到達すると発生</div></div></div>';
+          + '<div class="collection-hint">'+(charNames[ev.char]||ev.char)+'の好感度が'+stage.threshold+'（'+stage.label+'）に到達すると発生'+(ev.joint?'（合同イベント）':'')+'</div></div></div>';
   });
   $('aff-event-list').innerHTML = evHtml;
   $('aff-event-count').textContent = '（'+seenCount+'／'+events.length+' 解放）';
@@ -2244,6 +2729,14 @@ function innerStageLabel(charId){
 function markMet(charId, relief){
   if(!S) return;
   normalizeState(S);
+  if(npcById(charId)){
+    S.npcMetToday[charId] = true;
+    if(charId === 'shizuka'){
+      S.inner.pressure = clamp(S.inner.pressure - 6, 0, 100);
+      S.inner.loneliness = clamp(S.inner.loneliness - 6, 0, 100);
+    }
+    return;
+  }
   S.metToday[charId] = true;
   if(charId === 'shiori') S.inner.pressure = clamp(S.inner.pressure - (relief || 10), 0, 100);
   else S.inner.loneliness = clamp(S.inner.loneliness - (relief || 10), 0, 100);
@@ -2255,7 +2748,13 @@ function updateInnerForDay(){
   else S.inner.pressure = clamp(S.inner.pressure + 7, 0, 100);
   if(S.metToday.ibara) S.inner.loneliness = clamp(S.inner.loneliness - 4, 0, 100);
   else S.inner.loneliness = clamp(S.inner.loneliness + 8, 0, 100);
+  if(npcAff('shizuka') >= 45){
+    var relief = npcAff('shizuka') >= 75 ? 4 : 2;
+    S.inner.pressure = clamp(S.inner.pressure - relief, 0, 100);
+    S.inner.loneliness = clamp(S.inner.loneliness - relief, 0, 100);
+  }
   S.metToday = {shiori:false, ibara:false};
+  NEW_CHARACTERS.forEach(function(c){ S.npcMetToday[c.id] = false; });
 }
 function renderInner(){
   if(!S) return;
@@ -2324,6 +2823,7 @@ function linesToText(lines){
   if(!lines) return '';
   return lines.map(function(l){
     var who = l.who === 'shiori' ? '西園寺詩織：' : l.who === 'ibara' ? '華園棘薔薇：'
+            : npcById(l.who) ? npcById(l.who).name + '：'
             : l.who === 'player' ? (S ? S.name : '転入生') + '：' : '';
     return who + (l.text || '');
   }).filter(function(t){ return t.trim(); }).join('\n')
@@ -2392,7 +2892,19 @@ var ACHIEVEMENTS = [
   {id:'question_all', title:'2人の理解者', hint:'質問コーナーの質問を全12問聞く',
    check:function(){ return Object.keys(M.questionsSeen || {}).length >= 12; }},
   {id:'best_friends', title:'親友の証', hint:'詩織と棘薔薇、両方の好感度を75以上にする',
-   check:function(){ return S && S.aff.shiori >= 75 && S.aff.ibara >= 75; }}
+   check:function(){ return S && S.aff.shiori >= 75 && S.aff.ibara >= 75; }},
+  {id:'npc_friend', title:'新しい出会い', hint:'新キャラの誰かと友人（好感度45）になる',
+   check:function(){ return S && NEW_CHARACTERS.some(function(c){ return npcAff(c.id) >= 45; }); }},
+  {id:'npc_all_friends', title:'学園の顔なじみ', hint:'新キャラ6人全員と友人（好感度45）になる',
+   check:function(){ return S && NEW_CHARACTERS.every(function(c){ return npcAff(c.id) >= 45; }); }},
+  {id:'npc_best', title:'特別な絆', hint:'新キャラの誰かと親友（好感度75）になる',
+   check:function(){ return S && NEW_CHARACTERS.some(function(c){ return npcAff(c.id) >= 75; }); }},
+  {id:'npc_events', title:'みんなの物語', hint:'好感度イベントと合同イベントを合計24本見る',
+   check:function(){ return Object.keys(M.affEventsSeen || {}).length >= 24; }},
+  {id:'npc_questions', title:'学園の理解者', hint:'質問コーナーの質問を全48問聞く',
+   check:function(){ return Object.keys(M.questionsSeen || {}).length >= 48; }},
+  {id:'npc_ending', title:'新しい結末', hint:'新キャラの専用エンディングに到達する',
+   check:function(){ return NEW_CHARACTERS.some(function(c){ return !!(M.collection && M.collection[c.id]); }); }}
 ];
 var checkingAchievements = false;
 function checkAchievements(){
@@ -2783,17 +3295,27 @@ var QUESTIONS = {
      lines:function(){ return [LI('serious','……本当はね、見た目ばかり褒められるのが少し寂しかったんだ。でも、{name}は本当のボクを見てくれた。だから、君は特別なんだよ。')]; }}
   ]
 };
+NEW_CHARACTERS.forEach(function(c){
+  var thresholds = [0,20,20,45,45,75];
+  QUESTIONS[c.id] = c.questions.map(function(q, i){
+    return {id:'q_' + c.id + '_' + (i + 1), threshold:thresholds[i], q:q[0],
+      lines:function(){ return [LC(c.id, q[1])]; }};
+  });
+});
 function renderQuestions(){
   var el = $('question-list');
   if(!el) return;
   if(!S){ el.innerHTML = '<p class="empty-note">ゲームを始めると質問できるよ。</p>'; return; }
   var html = '';
-  [['shiori','西園寺詩織'],['ibara','華園棘薔薇']].forEach(function(c){
+  var questionChars = [['shiori','西園寺詩織'],['ibara','華園棘薔薇']]
+    .concat(NEW_CHARACTERS.map(function(c){ return [c.id, c.name]; }));
+  questionChars.forEach(function(c){
+    var affValue = (c[0] === 'shiori' || c[0] === 'ibara') ? S.aff[c[0]] : npcAff(c[0]);
     html += '<div class="question-group"><div class="question-group-title">'
       + '<img class="icon icon-row" src="images/icons/affection.webp" alt="好感度">'
-      + c[1] + 'への質問（好感度 ' + S.aff[c[0]] + '）</div>';
+      + c[1] + 'への質問（好感度 ' + affValue + '）</div>';
     QUESTIONS[c[0]].forEach(function(q){
-      var unlocked = S.aff[c[0]] >= q.threshold;
+      var unlocked = affValue >= q.threshold;
       var seen = !!(M.questionsSeen && M.questionsSeen[q.id]);
       html += '<button class="btn btn-ghost question-btn" data-question="' + q.id + '"'
         + (unlocked ? '' : ' disabled') + '>'
@@ -2814,7 +3336,8 @@ function askQuestion(id){
   Object.keys(QUESTIONS).forEach(function(c){
     QUESTIONS[c].forEach(function(q){ if(q.id === id){ found = q; charId = c; } });
   });
-  if(!found || S.aff[charId] < found.threshold) return;
+  var affValue = (charId === 'shiori' || charId === 'ibara') ? S.aff[charId] : npcAff(charId);
+  if(!found || affValue < found.threshold) return;
   M.questionsSeen[found.id] = true;
   saveMeta();
   markMet(charId, 6);
@@ -2825,7 +3348,8 @@ function askQuestion(id){
     charId === 'ibara' ? 'normal' : null)].concat(found.lines());
   playDialog(lines, function(){
     runAffectionEvents(function(){ renderStatus(); showScreen('status'); }, 2);
-  }, charId === 'shiori' ? 'council' : 'theatre');
+  }, charId === 'shiori' ? 'council' : charId === 'ibara' ? 'theatre'
+     : (npcById(charId) ? npcById(charId).home : 'academy'));
 }
 
 /* --- 効果音とBGM（WebAudio合成） --- */
@@ -2917,6 +3441,7 @@ function continueGame(){
   morning();
 }
 function init(){
+  probeNpcImages();
   renderTitle();
   updateSoundButton();
   $('btn-sound').addEventListener('click', toggleSound);
@@ -3017,7 +3542,15 @@ if(/[?&]debug=1/.test(location.search)){
     startDate:startDate,
     achievements:ACHIEVEMENTS.map(function(a){ return a.id; }),
     checkAchievements:checkAchievements,
-    questions:function(){ return {shiori:QUESTIONS.shiori.length, ibara:QUESTIONS.ibara.length}; },
+    questions:function(){
+      var out = {shiori:QUESTIONS.shiori.length, ibara:QUESTIONS.ibara.length};
+      NEW_CHARACTERS.forEach(function(c){ out[c.id] = QUESTIONS[c.id].length; });
+      return out;
+    },
+    newCharacters:NEW_CHARACTERS.map(function(c){ return c.id; }),
+    npcAff:npcAff,
+    npcLocations:npcLocations,
+    renderNpcAffection:renderNpcAffection,
     randomEvents:RANDOM_EVENTS.map(function(e){ return e.id; }),
     goalItems:goalItems,
     renderCollection:renderCollection,
