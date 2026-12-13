@@ -852,8 +852,9 @@ img.npc-card-portrait{width:58px;height:86px;object-fit:cover;object-position:to
 .dialog-npc-portrait .npc-placeholder{width:100%;height:100%;border-radius:2px 2px 0 0}
 .dialog-npc-portrait .npc-placeholder-initial{font-size:clamp(64px,18vw,110px)}
 .dialog-npc-portrait .npc-placeholder-role{font-size:14px}
-img.dialog-npc-img{width:100%;height:100%;object-fit:cover;object-position:top center}
+img.dialog-npc-img{width:100%;height:100%;object-fit:contain;object-position:bottom center}
 .collection-npc-portrait{width:92px;height:92px;flex:none}
+img.collection-npc-portrait{object-fit:cover;object-position:top center;border:1px solid var(--gold-soft)}
 .collection-npc-portrait .npc-placeholder-initial{font-size:40px}
 .gift-targets{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:300px}
 .gift-targets .btn{min-height:42px;padding:8px 11px}

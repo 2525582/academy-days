@@ -188,8 +188,8 @@ var NEW_CHARACTERS = [
 ];
 var NEW_CHARACTER_MAP = {};
 NEW_CHARACTERS.forEach(function(c){
-  c.image = 'images/characters/' + c.id + '.webp';
-  c.miniImage = 'images/characters/' + c.id + '_mini.webp';
+  c.image = 'images/characters/' + c.id + '.webp?v=12';
+  c.miniImage = 'images/characters/' + c.id + '_mini.webp?v=12';
   NEW_CHARACTER_MAP[c.id] = c;
   EFFECT_LABELS['aff_' + c.id] = c.short + 'の好感度';
 });
